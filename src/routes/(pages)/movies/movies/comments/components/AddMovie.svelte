@@ -9,7 +9,9 @@
 	let message = $state('');
 	let recommended = $state<ListedMovie[]>([]);
 
-	let showRecommended = $derived(title.trim().length < 2 && recommended.length > 0);
+	let recommendationsLoaded = $state(false);
+
+	let showRecommended = $derived(title.trim().length < 2 && recommendationsLoaded);
 
 	let timer: ReturnType<typeof setTimeout>;
 	let latestRequest = 0;
@@ -25,11 +27,13 @@
 			(r) => !added.has(r.movieId) && !kept.some((movie) => movie.movieId === r.movieId)
 		);
 		recommended = [...kept, ...fresh].slice(0, 3);
+		recommendationsLoaded = true;
 	}
 
 	function open() {
 		isOpen = true;
 		recommended = [];
+		recommendationsLoaded = false;
 		fillRecommended(listed.map((movie) => movie.movieId));
 	}
 
@@ -108,6 +112,11 @@
 			{/if}
 			{#if showRecommended}
 				<p class="px-2 pt-2 text-xs font-semibold text-zinc-500 uppercase">Recommended</p>
+				{#if !recommended.length}
+					<p class="px-2 pt-1 text-sm text-zinc-500">
+						Every movie with reviews is already in your list.
+					</p>
+				{/if}
 				<ul class="pt-1">
 					{#each recommended as movie (movie.movieId)}
 						<li>
