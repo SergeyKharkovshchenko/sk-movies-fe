@@ -8,6 +8,7 @@ its global edge network, and GitHub Pages does the same via its own CDN (the sec
 target this app builds for).
 
 Where to verify in code/config:
+
 - `vercel.json` — `headers` rule gives content-hashed `_app/immutable/*` assets a 1-year
   immutable cache (`Cache-Control: public, max-age=31536000, immutable`); the HTML shell stays
   `must-revalidate` since it's what points at the current hashed filenames.
@@ -45,14 +46,14 @@ flowchart LR
 
 ### Argo CD resource tree
 
-| Resource | Name | Runs where | Responsible for | Created by |
-|---|---|---|---|---|
-| Application (Argo CD) | `sk-movies-fe` | namespace `argocd` | Watches `oke-gitops/sk-movies-fe/` and keeps the cluster in sync with Git | Created once manually |
-| Service | `sk-movies-fe` | namespace `default`, ClusterIP, port 80 | Stable in-cluster name/address for the pods; its endpoints list only *ready* pods | Argo CD (from `deployment.yaml`) |
-| Ingress | `sk-movies-fe` | Traefik, host `movies.92.5.46.199.nip.io` | Routes external HTTP traffic for this host to the Service | Argo CD (from `deployment.yaml`) |
-| Deployment | `sk-movies-fe` | namespace `default` | Desired state: image, 2 replicas, RollingUpdate, readiness/liveness probes, spread across nodes | Argo CD (from `deployment.yaml`) |
-| ReplicaSet | `sk-movies-fe-<hash>` | namespace `default` | Keeps exactly 2 pods of the current revision running. A new ReplicaSet is created per revision; old ones stay with 0 pods for rollback (`kubectl rollout undo`) | Deployment controller |
-| Pod ×2 | `sk-movies-fe-<hash>-<id>` | OKE worker nodes | nginx container serving the static build on port 80 | ReplicaSet controller → kube-scheduler picks a node → kubelet pulls the image and starts the container |
+| Resource              | Name                       | Runs where                                | Responsible for                                                                                                                                                 | Created by                                                                                             |
+| --------------------- | -------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Application (Argo CD) | `sk-movies-fe`             | namespace `argocd`                        | Watches `oke-gitops/sk-movies-fe/` and keeps the cluster in sync with Git                                                                                       | Created once manually                                                                                  |
+| Service               | `sk-movies-fe`             | namespace `default`, ClusterIP, port 80   | Stable in-cluster name/address for the pods; its endpoints list only _ready_ pods                                                                               | Argo CD (from `deployment.yaml`)                                                                       |
+| Ingress               | `sk-movies-fe`             | Traefik, host `movies.92.5.46.199.nip.io` | Routes external HTTP traffic for this host to the Service                                                                                                       | Argo CD (from `deployment.yaml`)                                                                       |
+| Deployment            | `sk-movies-fe`             | namespace `default`                       | Desired state: image, 2 replicas, RollingUpdate, readiness/liveness probes, spread across nodes                                                                 | Argo CD (from `deployment.yaml`)                                                                       |
+| ReplicaSet            | `sk-movies-fe-<hash>`      | namespace `default`                       | Keeps exactly 2 pods of the current revision running. A new ReplicaSet is created per revision; old ones stay with 0 pods for rollback (`kubectl rollout undo`) | Deployment controller                                                                                  |
+| Pod ×2                | `sk-movies-fe-<hash>-<id>` | OKE worker nodes                          | nginx container serving the static build on port 80                                                                                                             | ReplicaSet controller → kube-scheduler picks a node → kubelet pulls the image and starts the container |
 
 ### Request path: browser → pod
 
@@ -68,5 +69,47 @@ flowchart LR
 1. **DNS** – `movies.92.5.46.199.nip.io` is a [nip.io](https://nip.io) wildcard name: it simply resolves to the IP embedded in it, `92.5.46.199`. No DNS records to manage.
 2. **Load balancer** – the public IP belongs to the OCI Load Balancer that OKE provisioned for Traefik's `LoadBalancer` Service. It forwards port 80 to the Traefik pods on the worker nodes.
 3. **Traefik** – the ingress controller reads the `Host` header and matches the `sk-movies-fe` Ingress rule (`movies.92.5.46.199.nip.io`, path `/`). The same IP also serves Argo CD at `argocd.92.5.46.199.nip.io` – only the host name differs.
-4. **Service → Pod** – Traefik looks up the endpoints of the `sk-movies-fe` Service and sends the request to one of the *ready* pod IPs. A pod failing its readiness probe is removed from the endpoints automatically, so traffic only reaches healthy pods.
+4. **Service → Pod** – Traefik looks up the endpoints of the `sk-movies-fe` Service and sends the request to one of the _ready_ pod IPs. A pod failing its readiness probe is removed from the endpoints automatically, so traffic only reaches healthy pods.
 5. **Pod** – nginx returns `index.html` and the content-hashed assets of the static SvelteKit build. From there the app runs in the browser; API calls go directly from the browser to `VITE_API_URL`, not through the cluster.
+
+## Design system
+
+Shared UI components live in their own project, `sk-design-system` (npm package `sk-movies-ui`), with a
+separate repository and pipeline, so a change to a component never deploys this app by itself.
+
+**Status:** the library is set up, but not yet published to npm and not yet used by this app.
+
+| Need           | Service                                                | What it does                                           |
+| -------------- | ------------------------------------------------------ | ------------------------------------------------------ |
+| Component docs | [Storybook](https://storybook.js.org)                  | Every component and variant, with accessibility checks |
+| Visual review  | [Chromatic](https://www.chromatic.com) (free tier)     | Screenshots each story and asks you to approve changes |
+| Versioning     | [Changesets](https://github.com/changesets/changesets) | Version numbers and changelog from small notes in PRs  |
+| Pipeline       | GitHub Actions                                         | Type check, build, Storybook build, release            |
+| Registry       | [npm](https://www.npmjs.com) (public packages)         | Distributes the package                                |
+
+### Release process
+
+1. Change a component on a branch and update its story.
+2. Run `npm run changeset`: choose **patch** (fix), **minor** (new component or prop) or **major**
+   (breaking change), and describe the change. CI fails a pull request that has no changeset.
+3. Open the pull request. CI checks and builds; review the screenshots in Chromatic.
+4. After the merge, a "Version Packages" pull request is opened with the new version and changelog.
+5. Merging that pull request publishes the version to npm.
+
+### Using it in this app (after the first publish)
+
+```bash
+npm install sk-movies-ui
+```
+
+```svelte
+<script lang="ts">
+	import { Button } from 'sk-movies-ui';
+	import 'sk-movies-ui/tokens.css';
+</script>
+
+<Button variant="primary">Save</Button>
+```
+
+The one-time setup (GitHub repository, Chromatic token, npm trusted publishing) is described in the
+library's own README.
