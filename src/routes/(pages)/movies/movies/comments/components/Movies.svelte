@@ -3,16 +3,22 @@
 	import { selectedGenres } from '$store/genres';
 	import SelectedMovieDetails from './SelectedMovieDetails.svelte';
 	import MovieRow from './MovieRow.svelte';
-	import { filteredMovies, filters, moviesStore } from '$store/movies';
+	import AddMovie from './AddMovie.svelte';
+	import { filters, listedMovies, moviesStore, type ListedMovie } from '$store/movies';
 	import { onMount } from 'svelte';
 	let minimizeTable = $derived($selectedGenres.key !== '');
+	let visibleMovies = $derived(
+		$listedMovies.filter((movie: ListedMovie) =>
+			movie.movieTitle.toLowerCase().includes($filters.search.toLowerCase())
+		)
+	);
 
 	onMount(() => {
 		moviesStore.getAllMovies();
 	});
 </script>
 
-<div class="flex justify-between p-4">
+<div class="flex items-center gap-3 p-4">
 	<div class="flex relative">
 		<input
 			id="search"
@@ -22,6 +28,7 @@
 		/>
 		<i class="absolute fa fa-search text-gray-400 right-2 top-[10px]"></i>
 	</div>
+	<AddMovie listed={$listedMovies} />
 </div>
 <!-- {#if $isLoading}
 	<span class="flex flex-col items-center">
@@ -54,7 +61,7 @@
 				<Divider class="bg-primary-900" />
 			</div>
 
-			{#each $filteredMovies as movie (movie.movieId)}
+			{#each visibleMovies as movie (movie.movieId)}
 				<MovieRow {movie} {minimizeTable} />
 			{/each}
 		</section>

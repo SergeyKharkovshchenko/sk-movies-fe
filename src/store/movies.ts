@@ -60,6 +60,38 @@ export const filteredMovies = derived([movies, filters], ([$data, $filters]) => 
 	);
 });
 
+export type ListedMovie = { movieId: string; movieTitle: string };
+
+const ADDED_MOVIES_KEY = 'addedMovies';
+
+function readAddedMovies(): ListedMovie[] {
+	try {
+		const stored = JSON.parse(localStorage.getItem(ADDED_MOVIES_KEY) ?? '[]');
+		return Array.isArray(stored) ? stored : [];
+	} catch {
+		// No storage during prerendering, or the stored value is unreadable.
+		return [];
+	}
+}
+
+const _addedMovies = writable<ListedMovie[]>(readAddedMovies());
+
+// Movies the user added to the list by hand, remembered in this browser only.
+export const addedMovies = {
+	subscribe: _addedMovies.subscribe,
+	add: (movie: ListedMovie) =>
+		_addedMovies.update((list) => {
+			const next = [...list.filter((m) => m.movieId !== movie.movieId), movie];
+			localStorage.setItem(ADDED_MOVIES_KEY, JSON.stringify(next));
+			return next;
+		})
+};
+
+export const listedMovies = derived([movies, addedMovies], ([$movies, $added]) => [
+	...$movies,
+	...$added.filter((added) => !$movies.some((m: ListedMovie) => m.movieId === added.movieId))
+]);
+
 export const moviesStore = {
 	getAllMovies,
 	getmoviesByActor,
