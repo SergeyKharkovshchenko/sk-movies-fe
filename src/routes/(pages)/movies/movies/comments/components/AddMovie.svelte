@@ -7,9 +7,39 @@
 	let title = $state('');
 	let suggestions = $state<ListedMovie[]>([]);
 	let message = $state('');
+	let recommended = $state<ListedMovie[]>([]);
+
+	let showRecommended = $derived(title.trim().length < 2 && recommended.length > 0);
 
 	let timer: ReturnType<typeof setTimeout>;
 	let latestRequest = 0;
+
+	// Keeps the recommendations still on screen in place and fills the free spots with new ones.
+	async function fillRecommended(listedIds: string[]) {
+		const res = await moviesStore.getRecommendedMovies(listedIds);
+		// Recommendations are a bonus: if they fail to load, the search still works.
+		if (!Array.isArray(res)) return;
+		const added = new Set($addedMovies.map((movie) => movie.movieId));
+		const kept = recommended.filter((movie) => !added.has(movie.movieId));
+		const fresh = res.filter(
+			(r) => !added.has(r.movieId) && !kept.some((movie) => movie.movieId === r.movieId)
+		);
+		recommended = [...kept, ...fresh].slice(0, 3);
+	}
+
+	function open() {
+		isOpen = true;
+		recommended = [];
+		fillRecommended(listed.map((movie) => movie.movieId));
+	}
+
+	// The popup stays open, so several recommendations can be added one after another.
+	function addRecommended(movie: ListedMovie) {
+		const listedIds = [...listed.map((m) => m.movieId), movie.movieId];
+		addedMovies.add(movie);
+		recommended = recommended.filter((m) => m.movieId !== movie.movieId);
+		fillRecommended(listedIds);
+	}
 
 	function handleInput() {
 		clearTimeout(timer);
@@ -53,7 +83,7 @@
 		type="button"
 		aria-expanded={isOpen}
 		class="rounded-md bg-zinc-800 px-3 py-1 text-sm text-white hover:bg-zinc-700"
-		onclick={() => (isOpen ? close() : (isOpen = true))}
+		onclick={() => (isOpen ? close() : open())}
 	>
 		<i class="fa-solid fa-plus mr-1"></i>Add movie
 	</button>
@@ -75,6 +105,20 @@
 			/>
 			{#if message}
 				<p class="px-2 pt-2 text-sm text-zinc-500" role="status">{message}</p>
+			{/if}
+			{#if showRecommended}
+				<p class="px-2 pt-2 text-xs font-semibold text-zinc-500 uppercase">Recommended</p>
+				<ul class="pt-1">
+					{#each recommended as movie (movie.movieId)}
+						<li>
+							<button
+								type="button"
+								class="w-full rounded px-2 py-1 text-left text-sm hover:bg-zinc-100"
+								onclick={() => addRecommended(movie)}>{movie.movieTitle}</button
+							>
+						</li>
+					{/each}
+				</ul>
 			{/if}
 			{#if suggestions.length}
 				<ul class="pt-1">
