@@ -77,7 +77,7 @@ flowchart LR
 Shared UI components live in their own project, `sk-design-system` (npm package `sk-movies-ui`), with a
 separate repository and pipeline, so a change to a component never deploys this app by itself.
 
-**Status:** the library is set up, but not yet published to npm and not yet used by this app.
+**Status:** the library is published on npm as [sk-movies-ui](https://www.npmjs.com/package/sk-movies-ui). This app does not use it yet.
 
 | Need           | Service                                                | What it does                                           |
 | -------------- | ------------------------------------------------------ | ------------------------------------------------------ |
@@ -86,6 +86,18 @@ separate repository and pipeline, so a change to a component never deploys this 
 | Versioning     | [Changesets](https://github.com/changesets/changesets) | Version numbers and changelog from small notes in PRs  |
 | Pipeline       | GitHub Actions                                         | Type check, build, Storybook build, release            |
 | Registry       | [npm](https://www.npmjs.com) (public packages)         | Distributes the package                                |
+
+### How it works, in simple words
+
+Think of it as a shared box of UI building blocks (buttons, text fields, cards) that apps take from,
+instead of each app drawing its own.
+
+1. You change a block in the library and write one line saying what changed.
+2. Robots check it: does it still build, and does it look different? Screenshots of anything that
+   changed are shown to you to accept or reject.
+3. You merge. A second pull request appears with the new version number and the list of changes.
+4. You merge that one. The new version is published to npm, a public store for packages.
+5. An app gets the new version only when it updates, so nothing in the app changes by surprise.
 
 ### Release process
 
@@ -96,7 +108,7 @@ separate repository and pipeline, so a change to a component never deploys this 
 4. After the merge, a "Version Packages" pull request is opened with the new version and changelog.
 5. Merging that pull request publishes the version to npm.
 
-### Using it in this app (after the first publish)
+### Using it in this app
 
 ```bash
 npm install sk-movies-ui
