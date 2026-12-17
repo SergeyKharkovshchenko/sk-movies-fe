@@ -81,6 +81,7 @@
 		cypherTrace?: CypherTraceEntry[];
 		vectorChunks?: VectorChunkEntry[];
 		groundingCheck?: GroundingCheck;
+		reasoning?: string;
 		sources?: unknown[];
 		retrievalInfo?: RetrievalInfo;
 		tokenUsage?: TokenUsageEntry[];
@@ -478,6 +479,7 @@
 			const vectorChunks: VectorChunkEntry[] = result?.vectorChunks ?? [];
 			const groundingCheck: GroundingCheck | undefined = result?.groundingCheck;
 			const sources: unknown[] = result?.sources ?? [];
+			const reasoning: string | undefined = result?.reasoning;
 			const model: string | undefined = result?.model;
 			const retrievalInfo: RetrievalInfo | undefined = result?.retrievalInfo;
 			const tokenUsage: TokenUsageEntry[] = result?.tokenUsage ?? [];
@@ -496,6 +498,7 @@
 					cypherTrace,
 					vectorChunks,
 					groundingCheck,
+					reasoning,
 					sources,
 					retrievalInfo,
 					tokenUsage,
@@ -1012,6 +1015,19 @@
 								<span class="whitespace-pre-wrap">{msg.content}</span>
 							{/if}
 						</div>
+
+						{#if isAssistant && msg.reasoning}
+							<details class="max-w-[85%] mt-1.5 text-[11px]">
+								<summary class="cursor-pointer text-zinc-500 hover:text-zinc-700">
+									Reasoning summary
+								</summary>
+								<div
+									class="mt-1 whitespace-pre-wrap rounded-md border border-zinc-200 bg-white px-3 py-2 text-zinc-700"
+								>
+									{msg.reasoning}
+								</div>
+							</details>
+						{/if}
 
 						{#if isAssistant && msg.groundingCheck}
 							{@const gcheck = msg.groundingCheck}
