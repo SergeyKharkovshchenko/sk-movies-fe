@@ -4,6 +4,7 @@
 	import KnowledgeGraphView from './components/KnowledgeGraphView.svelte';
 	import OntologyStudio from './components/ontology/OntologyStudio.svelte';
 	import KnowledgeChatSection from './components/KnowledgeChatSection.svelte';
+	import KnowledgeEditor from './components/KnowledgeEditor.svelte';
 
 	let mode = $state<'ontology' | 'quick'>('ontology');
 	let studioLabel = $state('');
@@ -39,6 +40,7 @@
 			<KnowledgeWizard />
 		{/if}
 	</div>
+	<KnowledgeEditor />
 	<KnowledgeGraphView />
 	<KnowledgeAdmin />
 	<KnowledgeChatSection label={studioLabel} />

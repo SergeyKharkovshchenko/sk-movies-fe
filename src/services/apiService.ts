@@ -676,7 +676,55 @@ export const moviesAPIService = {
 	getRecommendedMovies
 };
 
+function editorUrl(label: string, tail: string) {
+	return `${apiUrl}/knowledge/editor/${encodeURIComponent(label)}${tail}`;
+}
+
+type EditorRelation = { source: string; type: string; target: string };
+
+async function editorNode(label: string, name: string) {
+	return await handleFetch(
+		editorUrl(label, `/node?name=${encodeURIComponent(name)}`),
+		FetchMethods.GET
+	);
+}
+
+async function editorAddRelation(label: string, relation: EditorRelation) {
+	return await handleFetch(editorUrl(label, '/relations'), FetchMethods.POST, {}, relation);
+}
+
+async function editorUpdateRelation(label: string, before: EditorRelation, after: EditorRelation) {
+	return await handleFetch(editorUrl(label, '/relations'), FetchMethods.PUT, {}, { before, after });
+}
+
+async function editorDeleteRelation(label: string, { source, type, target }: EditorRelation) {
+	const query = new URLSearchParams({ source, type, target });
+	return await handleFetch(editorUrl(label, `/relations?${query}`), FetchMethods.DELETE);
+}
+
+async function editorSetIri(label: string, name: string, iri: string) {
+	return await handleFetch(editorUrl(label, '/iri'), FetchMethods.PUT, {}, { name, iri });
+}
+
+async function editorSetMetadata(label: string, metadata: Record<string, unknown>) {
+	return await handleFetch(editorUrl(label, '/metadata'), FetchMethods.PUT, {}, metadata);
+}
+
+async function editorSuggest(label: string, kind: 'relations' | 'iri' | 'metadata', name: string) {
+	return await handleFetch(
+		editorUrl(label, `/suggest/${kind}?name=${encodeURIComponent(name)}`),
+		FetchMethods.GET
+	);
+}
+
 export const KnowledgeAPIService = {
+	editorNode,
+	editorAddRelation,
+	editorUpdateRelation,
+	editorDeleteRelation,
+	editorSetIri,
+	editorSetMetadata,
+	editorSuggest,
 	suggestSections,
 	suggestGraph,
 	napoleonChat,
