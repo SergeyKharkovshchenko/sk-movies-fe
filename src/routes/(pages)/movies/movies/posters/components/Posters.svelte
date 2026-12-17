@@ -5,18 +5,58 @@
 
 	type PosterState = { loading: boolean; data: string | null };
 	type SimilarityResult = { movieId: string; similarity: number; movieTitle: string };
+	type PosterMovie = { movieId: string; movieTitle: string };
 
 	let posterMap = $state<Record<string, PosterState>>({});
 	let selectedMovieId = $state<string | null>(null);
 	let similarityResults = $state<SimilarityResult[]>([]);
 	let loadingSimilarity = $state(false);
 
+	let addedMovies = $state<PosterMovie[]>([]);
+	let isAdding = $state(false);
+	let searchTitle = $state('');
+	let searchResults = $state<PosterMovie[]>([]);
+	let searchMessage = $state('');
+	let addMessage = $state('');
+
+	// Reviewed movies first, then every other movie that already has or is getting a poster.
+	let posterMovies = $derived<PosterMovie[]>([
+		...$filteredMovies,
+		...addedMovies.filter(
+			(added) => !$filteredMovies.some((m: PosterMovie) => m.movieId === added.movieId)
+		)
+	]);
+
 	onMount(async () => {
 		await moviesStore.getAllMovies();
-		for (const movie of $filteredMovies) {
+		const saved = await moviesStore.getSavedPosters();
+		if (Array.isArray(saved)) addedMovies = saved;
+		for (const movie of posterMovies) {
 			loadPoster(movie.movieId);
 		}
 	});
+
+	async function searchMoviesByTitle(event: SubmitEvent) {
+		event.preventDefault();
+		if (!searchTitle.trim()) return;
+		searchMessage = 'Searching…';
+		searchResults = [];
+		const res = await moviesStore.searchMovies(searchTitle);
+		if (!Array.isArray(res)) {
+			searchMessage = 'Search failed. Is the backend running?';
+			return;
+		}
+		searchResults = res.filter((r) => !posterMovies.some((m) => m.movieId === r.movieId));
+		searchMessage = searchResults.length ? '' : 'No movies without a poster card match this title.';
+	}
+
+	async function addPoster(movie: PosterMovie) {
+		addedMovies.push(movie);
+		isAdding = false;
+		searchTitle = '';
+		searchResults = [];
+		await embedAndLoad(movie.movieId);
+	}
 
 	async function loadPoster(movieId: string) {
 		posterMap[movieId] = { loading: true, data: null };
@@ -26,9 +66,20 @@
 
 	async function embedAndLoad(movieId: string) {
 		posterMap[movieId] = { loading: true, data: null };
-		await moviesStore.embedPoster(movieId);
-		const res = await moviesStore.getPoster(movieId);
-		posterMap[movieId] = { loading: false, data: res?.imageBase64 ?? null };
+		addMessage = '';
+		const job = await moviesStore.embedPoster(movieId);
+		let data: string | null = null;
+		if (job && !job.error) {
+			// The backend queues the download and embedding, so wait until the image is stored.
+			for (let attempt = 0; attempt < 20 && !data; attempt++) {
+				if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 1500));
+				data = (await moviesStore.getPoster(movieId))?.imageBase64 ?? null;
+			}
+		}
+		if (!data) {
+			addMessage = `No poster for ${getMovieTitle(movieId)}: ${job?.error ?? 'it is not ready yet, try again later.'}`;
+		}
+		posterMap[movieId] = { loading: false, data };
 	}
 
 	async function findSimilar() {
@@ -46,13 +97,18 @@
 	}
 
 	function getMovieTitle(movieId: string) {
-		return $filteredMovies.find((m: any) => m.movieId === movieId)?.movieTitle ?? movieId;
+		return posterMovies.find((m) => m.movieId === movieId)?.movieTitle ?? movieId;
 	}
 </script>
 
 <div class="p-6 flex flex-col gap-8">
 	<div class="flex items-center gap-4">
 		<h2 class="text-xl font-semibold">Movie Posters</h2>
+		<Button
+			class="bg-zinc-800! hover:bg-zinc-700!"
+			icon="fa-solid fa-plus"
+			on:customclick={() => (isAdding = !isAdding)}>Add poster</Button
+		>
 		{#if selectedMovieId}
 			<span class="text-sm text-zinc-500">
 				Selected: <span class="font-medium text-zinc-800">{getMovieTitle(selectedMovieId)}</span>
@@ -61,8 +117,45 @@
 		{/if}
 	</div>
 
+	{#if isAdding}
+		<div class="flex flex-col gap-2 max-w-md">
+			<form class="flex gap-2" onsubmit={searchMoviesByTitle}>
+				<input
+					type="search"
+					bind:value={searchTitle}
+					aria-label="Movie title"
+					placeholder="Movie title"
+					class="flex-1 rounded-md border border-zinc-300 px-3 py-2 text-sm"
+				/>
+				<button type="submit" class="rounded-md bg-zinc-800 px-4 py-2 text-white hover:bg-zinc-700"
+					>Search</button
+				>
+			</form>
+			{#if searchMessage}
+				<p class="text-sm text-zinc-500" role="status">{searchMessage}</p>
+			{/if}
+			{#if searchResults.length}
+				<ul class="rounded-md border border-zinc-200 divide-y divide-zinc-100">
+					{#each searchResults as result (result.movieId)}
+						<li>
+							<button
+								type="button"
+								class="w-full px-3 py-2 text-left text-sm hover:bg-zinc-50"
+								onclick={() => addPoster(result)}>{result.movieTitle}</button
+							>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</div>
+	{/if}
+
+	{#if addMessage}
+		<p class="text-sm text-red-600" role="alert">{addMessage}</p>
+	{/if}
+
 	<div class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-6">
-		{#each $filteredMovies as movie (movie.movieId)}
+		{#each posterMovies as movie (movie.movieId)}
 			{@const state = posterMap[movie.movieId]}
 			{@const isSelected = selectedMovieId === movie.movieId}
 			<div class="flex flex-col gap-2">
