@@ -49,6 +49,10 @@ async function searchMovies(title: string) {
 	return await moviesAPIService.searchMovies(title);
 }
 
+async function getRecommendedMovies(movieIds: string[]) {
+	return await moviesAPIService.getRecommendedMovies(movieIds);
+}
+
 export const filters: Writable<{ search: string }> = writable({
 	search: ''
 });
@@ -101,7 +105,8 @@ export const moviesStore = {
 	embedPoster,
 	getPosterSimilarity,
 	getSavedPosters,
-	searchMovies
+	searchMovies,
+	getRecommendedMovies
 };
 
 const initialSelectedMovies: any = {

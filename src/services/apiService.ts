@@ -614,6 +614,11 @@ async function searchMovies(title: string) {
 	);
 }
 
+async function getRecommendedMovies(movieIds: string[]) {
+	const query = encodeURIComponent(movieIds.join(','));
+	return await handleFetch(`${apiUrl}/movies/recommended?movieIds=${query}`, FetchMethods.GET);
+}
+
 async function getPosterSimilarity(id: any) {
 	return await handleFetch(`${apiUrl}/poster-similarity/${id}`, FetchMethods.GET);
 }
@@ -667,7 +672,8 @@ export const moviesAPIService = {
 	embedPoster,
 	getPosterSimilarity,
 	getSavedPosters,
-	searchMovies
+	searchMovies,
+	getRecommendedMovies
 };
 
 export const KnowledgeAPIService = {
