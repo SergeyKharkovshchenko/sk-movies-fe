@@ -41,6 +41,14 @@ async function getPosterSimilarity(id: string) {
 	return await moviesAPIService.getPosterSimilarity(id);
 }
 
+async function getSavedPosters() {
+	return await moviesAPIService.getSavedPosters();
+}
+
+async function searchMovies(title: string) {
+	return await moviesAPIService.searchMovies(title);
+}
+
 export const filters: Writable<{ search: string }> = writable({
 	search: ''
 });
@@ -59,7 +67,9 @@ export const moviesStore = {
 	addCommentsByMovieId,
 	getPoster,
 	embedPoster,
-	getPosterSimilarity
+	getPosterSimilarity,
+	getSavedPosters,
+	searchMovies
 };
 
 const initialSelectedMovies: any = {

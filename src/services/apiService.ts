@@ -603,6 +603,17 @@ async function embedPoster(id: any) {
 	return await handleFetch(`${apiUrl}/poster-embedding/${id}`, FetchMethods.GET);
 }
 
+async function getSavedPosters() {
+	return await handleFetch(`${apiUrl}/posters`, FetchMethods.GET);
+}
+
+async function searchMovies(title: string) {
+	return await handleFetch(
+		`${apiUrl}/movies/search?title=${encodeURIComponent(title)}`,
+		FetchMethods.GET
+	);
+}
+
 async function getPosterSimilarity(id: any) {
 	return await handleFetch(`${apiUrl}/poster-similarity/${id}`, FetchMethods.GET);
 }
@@ -654,7 +665,9 @@ export const moviesAPIService = {
 	addCommentsByMovieId,
 	getPoster,
 	embedPoster,
-	getPosterSimilarity
+	getPosterSimilarity,
+	getSavedPosters,
+	searchMovies
 };
 
 export const KnowledgeAPIService = {
