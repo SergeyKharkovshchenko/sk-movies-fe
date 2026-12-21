@@ -1,8 +1,9 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import cytoscape from 'cytoscape';
 	import { KnowledgeAPIService } from '$services/apiService';
 	import HierarchyTree from '$components/HierarchyTree.svelte';
+	import { knowledgeFocus as focus } from '$store/knowledgeFocus.svelte';
 	import {
 		buildLegend,
 		formatValue,
@@ -54,7 +55,9 @@
 			labelsList = Array.isArray(res) ? res : (res?.labels ?? []);
 			labelsState = 'ok';
 			if (!selectedLabel && labelsList.length > 0) {
-				selectedLabel = labelsList[0];
+				// Start on the knowledge base chosen in another panel, if there is one.
+				selectedLabel = labelsList.includes(focus.label) ? focus.label : labelsList[0];
+				focus.setLabel(selectedLabel);
 				loadSelected();
 			}
 		} catch {
@@ -66,6 +69,28 @@
 		loadGraph();
 		loadHierarchy();
 	}
+
+	function pickLabel() {
+		focus.setLabel(selectedLabel);
+		loadSelected();
+	}
+
+	// Another panel switched the knowledge base.
+	$effect(() => {
+		const wanted = focus.label;
+		if (wanted && wanted !== selectedLabel && labelsList.includes(wanted)) {
+			selectedLabel = wanted;
+			if (open) untrack(loadSelected);
+		}
+	});
+
+	// Another panel selected (or cleared) a node.
+	$effect(() => {
+		const wanted = focus.node;
+		if (!open || graphState !== 'ok') return;
+		if (wanted && wanted !== selected) untrack(() => select(wanted));
+		else if (!wanted && selected) untrack(clearDetails);
+	});
 
 	async function loadGraph() {
 		if (!selectedLabel || !container) return;
@@ -117,6 +142,7 @@
 
 	async function select(name: string) {
 		selected = name;
+		focus.setNode(name);
 		details = null;
 		detailsState = 'loading';
 		const mine = ++detailsRequest;
@@ -136,11 +162,16 @@
 		}
 	}
 
-	function closeDetails() {
+	function clearDetails() {
 		detailsRequest++;
 		selected = null;
 		details = null;
 		cy?.nodes().unselect();
+	}
+
+	function closeDetails() {
+		clearDetails();
+		focus.setNode('');
 	}
 
 	function render(nodes: GraphNode[], edges: GraphEdge[]) {
@@ -222,18 +253,17 @@
 		});
 	}
 
-	let hasLoadedOnce = false;
-
-	function toggleOpen() {
+	async function toggleOpen() {
 		open = !open;
+		if (!open) return;
 		// Fetch on first expand rather than on page mount (this section starts collapsed, and
 		// bind:this={container} isn't in the DOM until it's open) -- matches KnowledgeAdmin's
 		// manual-refresh convention rather than querying Neo4j on every page load regardless of
-		// whether this panel gets opened at all.
-		if (open && !hasLoadedOnce) {
-			hasLoadedOnce = true;
-			fetchLabels();
-		}
+		// whether this panel gets opened at all. Later opens redraw the graph for whichever
+		// knowledge base is current, which may have been switched in another panel meanwhile.
+		if (labelsList.length === 0) return fetchLabels();
+		await tick();
+		loadSelected();
 	}
 
 	// Resize and re-fit the graph when its box changes size (the details panel opens or closes).
@@ -252,6 +282,7 @@
 <div class="rounded-xl border border-zinc-200 bg-white text-xs overflow-hidden">
 	<button
 		onclick={toggleOpen}
+		aria-expanded={open}
 		class="w-full flex items-center justify-between px-4 py-3 bg-zinc-50 hover:bg-zinc-100 transition-colors text-left"
 	>
 		<span class="font-semibold text-zinc-500 uppercase tracking-wide text-[11px]">Graph View</span>
@@ -272,7 +303,7 @@
 				<span class="font-medium text-zinc-600">Knowledge base</span>
 				<select
 					bind:value={selectedLabel}
-					onchange={loadSelected}
+					onchange={pickLabel}
 					disabled={labelsState === 'loading' || labelsList.length === 0}
 					class="rounded-full border border-zinc-300 bg-white px-2 py-1 text-[11px] disabled:opacity-50"
 				>
@@ -483,7 +514,11 @@
 							built without the "deep analysis (taxonomy)" option checked.
 						</p>
 					{:else if hierarchyRelations.length > 0}
-						<HierarchyTree relations={hierarchyRelations} />
+						<HierarchyTree
+							relations={hierarchyRelations}
+							selected={selected ?? ''}
+							onselect={select}
+						/>
 					{/if}
 				</div>
 			{/if}

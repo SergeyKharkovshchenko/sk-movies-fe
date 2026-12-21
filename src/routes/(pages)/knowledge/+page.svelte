@@ -5,15 +5,16 @@
 	import OntologyStudio from './components/ontology/OntologyStudio.svelte';
 	import KnowledgeChatSection from './components/KnowledgeChatSection.svelte';
 	import KnowledgeEditor from './components/KnowledgeEditor.svelte';
+	import KnowledgeAccordion from './components/KnowledgeAccordion.svelte';
 
 	let mode = $state<'ontology' | 'quick'>('ontology');
 	let studioLabel = $state('');
+	let builderOpen = $state(true);
 </script>
 
 <div class="flex flex-col gap-6 m-6">
-	<div class="bg-white rounded-xl border border-zinc-200 shadow-sm p-6">
-		<div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-			<h1 class="text-base font-semibold text-zinc-800">Knowledge Graph Builder</h1>
+	<KnowledgeAccordion title="Knowledge Graph Builder" bind:open={builderOpen}>
+		<div class="mb-5 flex justify-end">
 			<div
 				class="flex overflow-hidden rounded-md border border-zinc-300 text-[11px]"
 				role="tablist"
@@ -39,7 +40,7 @@
 		{:else}
 			<KnowledgeWizard />
 		{/if}
-	</div>
+	</KnowledgeAccordion>
 	<KnowledgeEditor />
 	<KnowledgeGraphView />
 	<KnowledgeAdmin />

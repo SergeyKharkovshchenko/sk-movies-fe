@@ -1,9 +1,13 @@
 <script lang="ts">
+	import { SvelteSet } from 'svelte/reactivity';
+
 	export let name: string;
 	export let childrenMap: Map<string, string[]>;
 	export let depth = 0;
 	export let expandToken = 0;
 	export let collapseToken = 0;
+	export let selected = '';
+	export let onselect: ((name: string) => void) | undefined = undefined;
 	// Names already on the path from the root down to this node (not global -- the same name
 	// legitimately appearing under two different parents elsewhere in the tree is fine and not
 	// a cycle). Source data can contain a genuine cycle (e.g. a mis-extracted A-parent-of-B and
@@ -18,6 +22,28 @@
 	$: childListId = `hierarchy-children-${depth}-${name.replace(/[^a-zA-Z0-9]+/g, '-')}`;
 	$: if (expandToken) expanded = true;
 	$: if (collapseToken) expanded = false;
+	// Open the branches above the selected node so it can be seen.
+	$: if (selected && hasDescendant(name, selected)) expanded = true;
+	$: isSelected = selected === name;
+
+	function hasDescendant(
+		from: string,
+		target: string,
+		seen: Set<string> = new SvelteSet<string>()
+	): boolean {
+		for (const child of childrenMap.get(from) ?? []) {
+			if (child === target) return true;
+			if (seen.has(child)) continue;
+			seen.add(child);
+			if (hasDescendant(child, target, seen)) return true;
+		}
+		return false;
+	}
+
+	function pick() {
+		onselect?.(name);
+		if (children.length > 0) expanded = true;
+	}
 </script>
 
 <li>
@@ -35,16 +61,27 @@
 				{expanded ? '▾' : '▸'}
 			</button>
 			<button
-				on:click={() => (expanded = !expanded)}
-				class:font-semibold={depth === 0}
+				on:click={pick}
+				class:font-semibold={depth === 0 || isSelected}
+				class:bg-zinc-200={isSelected}
+				aria-current={isSelected ? 'true' : undefined}
 				class="text-left hover:underline focus-visible:outline-2 focus-visible:outline-offset-2
-					focus-visible:outline-primary-500 rounded-sm"
+					focus-visible:outline-primary-500 rounded-sm px-1"
 			>
 				{name}
 			</button>
 		{:else}
 			<span class="w-6 shrink-0"></span>
-			<span class:font-semibold={depth === 0}>{name}</span>
+			<button
+				on:click={pick}
+				class:font-semibold={depth === 0 || isSelected}
+				class:bg-zinc-200={isSelected}
+				aria-current={isSelected ? 'true' : undefined}
+				class="text-left hover:underline focus-visible:outline-2 focus-visible:outline-offset-2
+					focus-visible:outline-primary-500 rounded-sm px-1"
+			>
+				{name}
+			</button>
 		{/if}
 	</div>
 
@@ -57,6 +94,8 @@
 					depth={depth + 1}
 					{expandToken}
 					{collapseToken}
+					{selected}
+					{onselect}
 					ancestors={childAncestors}
 				/>
 			{/each}

@@ -3,6 +3,9 @@
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 
 	export let relations: { parent: string; child: string }[] = [];
+	/** The currently selected node name; its ancestors open so it is visible. */
+	export let selected = '';
+	export let onselect: ((name: string) => void) | undefined = undefined;
 
 	let expandToken = 0;
 	let collapseToken = 0;
@@ -51,6 +54,6 @@
 
 <ul class="text-sm">
 	{#each roots as root (root)}
-		<HierarchyNode name={root} {childrenMap} {expandToken} {collapseToken} />
+		<HierarchyNode name={root} {childrenMap} {expandToken} {collapseToken} {selected} {onselect} />
 	{/each}
 </ul>
