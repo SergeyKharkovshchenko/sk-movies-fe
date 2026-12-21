@@ -6,6 +6,7 @@
 	import KnowledgeChatSection from './components/KnowledgeChatSection.svelte';
 	import KnowledgeEditor from './components/KnowledgeEditor.svelte';
 	import KnowledgeAccordion from './components/KnowledgeAccordion.svelte';
+	import KnowledgeBasePicker from './components/KnowledgeBasePicker.svelte';
 
 	let mode = $state<'ontology' | 'quick'>('ontology');
 	let studioLabel = $state('');
@@ -41,6 +42,7 @@
 			<KnowledgeWizard />
 		{/if}
 	</KnowledgeAccordion>
+	<KnowledgeBasePicker />
 	<KnowledgeEditor />
 	<KnowledgeGraphView />
 	<KnowledgeAdmin />

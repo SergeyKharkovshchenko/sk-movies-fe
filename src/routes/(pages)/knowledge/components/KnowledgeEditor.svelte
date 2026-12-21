@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, untrack } from 'svelte';
+	import { untrack } from 'svelte';
 	import { KnowledgeAPIService } from '$services/apiService';
 	import { knowledgeFocus as focus } from '$store/knowledgeFocus.svelte';
 	import KnowledgeAccordion from './KnowledgeAccordion.svelte';
@@ -19,8 +19,8 @@
 	type Tab = 'relations' | 'iri' | 'metadata';
 
 	let panelOpen = $state(false);
-	let labels = $state<string[]>([]);
-	let label = $state('');
+	// The knowledge base is chosen once, in the picker above the panels.
+	const label = $derived(focus.label);
 	let names = $state<string[]>([]);
 	let relationTypes = $state<string[]>([]);
 	let query = $state('');
@@ -72,28 +72,9 @@
 		return res.error ?? '';
 	}
 
-	onMount(loadLabels);
-
-	async function loadLabels() {
-		const res = await KnowledgeAPIService.knowledgeLabels();
-		const list = Array.isArray(res) ? res : res?.labels;
-		if (!Array.isArray(list)) return report('Could not load the knowledge bases.', true);
-		labels = list;
-		if (!list.includes(label)) {
-			// Follow the knowledge base chosen in another panel, if there is one.
-			label = list.includes(focus.label) ? focus.label : (list[0] ?? '');
-			if (label) focus.setLabel(label);
-			await loadGraph();
-		}
-	}
-
-	// Another panel switched the knowledge base.
+	// The picker switched the knowledge base: load its entities.
 	$effect(() => {
-		const wanted = focus.label;
-		if (wanted && wanted !== label && labels.includes(wanted)) {
-			label = wanted;
-			untrack(() => loadGraph());
-		}
+		if (focus.label) untrack(() => loadGraph());
 	});
 
 	// Another panel selected (or cleared) a node.
@@ -296,21 +277,6 @@
 
 <KnowledgeAccordion title="Knowledge Graph Editor" bind:open={panelOpen}>
 	<div class="mb-4 flex flex-wrap items-center gap-2">
-		<label for="editor-kb" class="text-zinc-500">Knowledge base</label>
-		<select
-			id="editor-kb"
-			class={field}
-			bind:value={label}
-			onchange={() => {
-				focus.setLabel(label);
-				loadGraph();
-			}}
-		>
-			{#each labels as l (l)}
-				<option value={l}>{l}</option>
-			{/each}
-		</select>
-		<button class={secondary} onclick={loadLabels}>Refresh</button>
 		{#if message}
 			<span role={failed ? 'alert' : 'status'} class={failed ? 'text-red-600' : 'text-zinc-500'}>
 				{message}
