@@ -1,6 +1,8 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { KnowledgeAPIService } from '$services/apiService';
+	import { knowledgeFocus as focus } from '$store/knowledgeFocus.svelte';
+	import KnowledgeAccordion from './KnowledgeAccordion.svelte';
 
 	type Relation = { source: string; type: string; target: string; inferred?: boolean };
 	type Row = { before: Relation; after: Relation };
@@ -16,6 +18,7 @@
 	};
 	type Tab = 'relations' | 'iri' | 'metadata';
 
+	let panelOpen = $state(false);
 	let labels = $state<string[]>([]);
 	let label = $state('');
 	let names = $state<string[]>([]);
@@ -51,6 +54,12 @@
 	const matches = $derived(
 		names.filter((n) => n.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 100)
 	);
+	// The entity picked elsewhere (graph, tree) stays visible even if the search would hide it.
+	const shown = $derived(
+		selected && names.includes(selected) && !matches.includes(selected)
+			? [selected, ...matches]
+			: matches
+	);
 
 	function report(text: string, isError = false) {
 		message = text;
@@ -71,10 +80,37 @@
 		if (!Array.isArray(list)) return report('Could not load the knowledge bases.', true);
 		labels = list;
 		if (!list.includes(label)) {
-			label = list[0] ?? '';
+			// Follow the knowledge base chosen in another panel, if there is one.
+			label = list.includes(focus.label) ? focus.label : (list[0] ?? '');
+			if (label) focus.setLabel(label);
 			await loadGraph();
 		}
 	}
+
+	// Another panel switched the knowledge base.
+	$effect(() => {
+		const wanted = focus.label;
+		if (wanted && wanted !== label && labels.includes(wanted)) {
+			label = wanted;
+			untrack(() => loadGraph());
+		}
+	});
+
+	// Another panel selected (or cleared) a node.
+	$effect(() => {
+		const wanted = focus.node;
+		if (wanted === selected) return;
+		if (!wanted) {
+			selected = '';
+			node = null;
+			return;
+		}
+		if (names.includes(wanted)) untrack(() => open(wanted));
+		else if (names.length > 0) {
+			selected = '';
+			node = null;
+		}
+	});
 
 	async function loadGraph(keepSelection = false) {
 		const current = label;
@@ -110,6 +146,7 @@
 
 	async function open(name: string) {
 		selected = name;
+		focus.setNode(name);
 		report('');
 		clearIdeas();
 		node = null;
@@ -236,6 +273,20 @@
 		else properties.push({ key: idea.key, value: idea.value });
 	}
 
+	// Keeps the selected entity in view inside the list, without scrolling the page.
+	function reveal(el: HTMLElement, active: boolean) {
+		const go = (isActive: boolean) => {
+			const list = el.closest('ul');
+			if (!isActive || !list) return;
+			const box = list.getBoundingClientRect();
+			const row = el.getBoundingClientRect();
+			if (row.top < box.top) list.scrollTop -= box.top - row.top;
+			else if (row.bottom > box.bottom) list.scrollTop += row.bottom - box.bottom;
+		};
+		go(active);
+		return { update: go };
+	}
+
 	const field = 'rounded-md border border-zinc-300 px-2 py-1.5 text-xs';
 	const primary =
 		'rounded-md bg-zinc-800 px-3 py-1.5 text-xs text-white hover:bg-zinc-700 disabled:opacity-40';
@@ -243,10 +294,32 @@
 		'rounded-md border border-zinc-300 px-2.5 py-1 text-xs text-zinc-700 hover:bg-zinc-100 disabled:opacity-40';
 </script>
 
-<div class="rounded-xl border border-zinc-200 bg-white p-6 text-xs shadow-sm">
-	<div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-		<h2 class="text-base font-semibold text-zinc-800">Knowledge Graph Editor</h2>
-		<div class="flex overflow-hidden rounded-md border border-zinc-300 text-[11px]" role="tablist">
+<KnowledgeAccordion title="Knowledge Graph Editor" bind:open={panelOpen}>
+	<div class="mb-4 flex flex-wrap items-center gap-2">
+		<label for="editor-kb" class="text-zinc-500">Knowledge base</label>
+		<select
+			id="editor-kb"
+			class={field}
+			bind:value={label}
+			onchange={() => {
+				focus.setLabel(label);
+				loadGraph();
+			}}
+		>
+			{#each labels as l (l)}
+				<option value={l}>{l}</option>
+			{/each}
+		</select>
+		<button class={secondary} onclick={loadLabels}>Refresh</button>
+		{#if message}
+			<span role={failed ? 'alert' : 'status'} class={failed ? 'text-red-600' : 'text-zinc-500'}>
+				{message}
+			</span>
+		{/if}
+		<div
+			class="ml-auto flex overflow-hidden rounded-md border border-zinc-300 text-[11px]"
+			role="tablist"
+		>
 			{#each [{ value: 'relations', label: 'Relations' }, { value: 'iri', label: 'IRI' }, { value: 'metadata', label: 'Metadata' }] as const as t (t.value)}
 				<button
 					role="tab"
@@ -263,21 +336,6 @@
 		</div>
 	</div>
 
-	<div class="mb-4 flex flex-wrap items-center gap-2">
-		<label for="editor-kb" class="text-zinc-500">Knowledge base</label>
-		<select id="editor-kb" class={field} bind:value={label} onchange={() => loadGraph()}>
-			{#each labels as l (l)}
-				<option value={l}>{l}</option>
-			{/each}
-		</select>
-		<button class={secondary} onclick={loadLabels}>Refresh</button>
-		{#if message}
-			<span role={failed ? 'alert' : 'status'} class={failed ? 'text-red-600' : 'text-zinc-500'}>
-				{message}
-			</span>
-		{/if}
-	</div>
-
 	<div class="grid gap-4 md:grid-cols-[220px_1fr]">
 		<div class="flex flex-col gap-2">
 			<input
@@ -288,9 +346,10 @@
 				bind:value={query}
 			/>
 			<ul class="max-h-96 overflow-y-auto rounded-md border border-zinc-200">
-				{#each matches as name (name)}
+				{#each shown as name (name)}
 					<li>
 						<button
+							use:reveal={name === selected}
 							class="w-full px-3 py-1.5 text-left hover:bg-zinc-100 disabled:opacity-40"
 							class:bg-zinc-200={name === selected}
 							disabled={busy}
@@ -504,4 +563,4 @@
 			{/if}
 		</div>
 	</div>
-</div>
+</KnowledgeAccordion>
