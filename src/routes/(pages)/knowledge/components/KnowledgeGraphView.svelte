@@ -22,9 +22,8 @@
 	let cy: cytoscape.Core | null = null;
 
 	let open = $state(false);
-	let labelsList = $state<string[]>([]);
-	let labelsState = $state<OpState>('idle');
-	let selectedLabel = $state('');
+	// The knowledge base is chosen once, in the picker above the panels.
+	const selectedLabel = $derived(focus.label);
 	let graphState = $state<OpState>('idle');
 	let nodeCount = $state(0);
 	let edgeCount = $state(0);
@@ -48,40 +47,19 @@
 	let hierarchyState = $state<OpState>('idle');
 	let hierarchyRelations = $state<{ parent: string; child: string }[]>([]);
 
-	async function fetchLabels() {
-		labelsState = 'loading';
-		try {
-			const res = await KnowledgeAPIService.knowledgeLabels();
-			labelsList = Array.isArray(res) ? res : (res?.labels ?? []);
-			labelsState = 'ok';
-			if (!selectedLabel && labelsList.length > 0) {
-				// Start on the knowledge base chosen in another panel, if there is one.
-				selectedLabel = labelsList.includes(focus.label) ? focus.label : labelsList[0];
-				focus.setLabel(selectedLabel);
-				loadSelected();
-			}
-		} catch {
-			labelsState = 'error';
-		}
-	}
-
 	function loadSelected() {
 		loadGraph();
 		loadHierarchy();
 	}
 
-	function pickLabel() {
-		focus.setLabel(selectedLabel);
-		loadSelected();
-	}
-
-	// Another panel switched the knowledge base.
+	// The picker switched the knowledge base, or this panel was just opened: (re)draw the graph.
+	// The tick waits for the canvas container to be mounted.
 	$effect(() => {
-		const wanted = focus.label;
-		if (wanted && wanted !== selectedLabel && labelsList.includes(wanted)) {
-			selectedLabel = wanted;
-			if (open) untrack(loadSelected);
-		}
+		if (!open || !focus.label) return;
+		untrack(async () => {
+			await tick();
+			loadSelected();
+		});
 	});
 
 	// Another panel selected (or cleared) a node.
@@ -95,8 +73,10 @@
 	async function loadGraph() {
 		if (!selectedLabel || !container) return;
 		graphState = 'loading';
+		const asked = selectedLabel;
 		try {
-			const res = await KnowledgeAPIService.knowledgeGraph(selectedLabel);
+			const res = await KnowledgeAPIService.knowledgeGraph(asked);
+			if (asked !== selectedLabel) return; // the knowledge base changed while this was loading
 			allNodes = Array.isArray(res?.nodes) ? res.nodes : [];
 			allEdges = Array.isArray(res?.edges) ? res.edges : [];
 			hiddenClasses = new Set(
@@ -116,8 +96,10 @@
 	async function loadHierarchy() {
 		if (!selectedLabel) return;
 		hierarchyState = 'loading';
+		const asked = selectedLabel;
 		try {
-			const res = await KnowledgeAPIService.knowledgeHierarchy(selectedLabel);
+			const res = await KnowledgeAPIService.knowledgeHierarchy(asked);
+			if (asked !== selectedLabel) return;
 			hierarchyRelations = Array.isArray(res) ? res : [];
 			hierarchyState = 'ok';
 		} catch {
@@ -253,17 +235,8 @@
 		});
 	}
 
-	async function toggleOpen() {
+	function toggleOpen() {
 		open = !open;
-		if (!open) return;
-		// Fetch on first expand rather than on page mount (this section starts collapsed, and
-		// bind:this={container} isn't in the DOM until it's open) -- matches KnowledgeAdmin's
-		// manual-refresh convention rather than querying Neo4j on every page load regardless of
-		// whether this panel gets opened at all. Later opens redraw the graph for whichever
-		// knowledge base is current, which may have been switched in another panel meanwhile.
-		if (labelsList.length === 0) return fetchLabels();
-		await tick();
-		loadSelected();
 	}
 
 	// Resize and re-fit the graph when its box changes size (the details panel opens or closes).
@@ -300,36 +273,25 @@
 	{#if open}
 		<div class="px-4 py-3 space-y-3">
 			<div class="flex items-center gap-2 flex-wrap">
-				<span class="font-medium text-zinc-600">Knowledge base</span>
-				<select
-					bind:value={selectedLabel}
-					onchange={pickLabel}
-					disabled={labelsState === 'loading' || labelsList.length === 0}
-					class="rounded-full border border-zinc-300 bg-white px-2 py-1 text-[11px] disabled:opacity-50"
-				>
-					{#each labelsList as label (label)}
-						<option value={label}>{label}</option>
-					{/each}
-				</select>
 				<button
-					onclick={fetchLabels}
-					disabled={labelsState === 'loading'}
+					onclick={loadSelected}
+					disabled={!selectedLabel || graphState === 'loading'}
 					class="flex items-center gap-1 px-2 py-1 rounded-full border border-zinc-300 bg-white hover:bg-zinc-50 disabled:opacity-50 transition-colors"
 				>
-					{#if labelsState === 'loading'}
+					{#if graphState === 'loading'}
 						<span
 							class="w-2.5 h-2.5 border-2 border-zinc-400 border-t-transparent rounded-full animate-spin"
 						></span>
 					{/if}
-					Refresh labels
+					Reload graph
 				</button>
 				{#if graphState === 'ok'}
 					<span class="text-zinc-400">{nodeCount} nodes · {edgeCount} edges</span>
 				{/if}
 			</div>
 
-			{#if labelsState === 'ok' && labelsList.length === 0}
-				<p class="text-zinc-400">No knowledge bases found.</p>
+			{#if !selectedLabel}
+				<p class="text-zinc-400">Pick a knowledge base above.</p>
 			{:else if graphState === 'error'}
 				<p class="text-red-500">Failed to load graph for "{selectedLabel}".</p>
 			{/if}
@@ -372,7 +334,7 @@
 				</p>
 			{/if}
 
-			<div class="flex gap-3 items-stretch" class:hidden={labelsList.length === 0}>
+			<div class="flex gap-3 items-stretch" class:hidden={!selectedLabel}>
 				<!-- Cytoscape mounts here regardless of state -- kept in the DOM so bind:this is always
 				     available by the time loadGraph() runs. -->
 				<!-- Inline-size containment keeps the canvas pixel width from forcing the row wider than the
@@ -496,7 +458,7 @@
 
 			<!-- Hierarchy tree: parent-child pairs only, from the opt-in deep-analysis taxonomy
 			     step. Empty unless that toggle was checked when this knowledge base was built. -->
-			{#if labelsList.length > 0}
+			{#if selectedLabel}
 				<div class="border-t border-zinc-100 pt-3">
 					<h3 class="font-medium text-zinc-600 mb-1.5">Hierarchy Tree (parent-child only)</h3>
 					{#if hierarchyState === 'loading'}
