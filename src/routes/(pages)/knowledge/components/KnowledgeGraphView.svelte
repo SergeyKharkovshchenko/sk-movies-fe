@@ -236,6 +236,16 @@
 		}
 	}
 
+	// Resize and re-fit the graph when its box changes size (the details panel opens or closes).
+	function watchSize(node: HTMLElement) {
+		const observer = new ResizeObserver(() => {
+			cy?.resize();
+			cy?.fit(undefined, 30);
+		});
+		observer.observe(node);
+		return { destroy: () => observer.disconnect() };
+	}
+
 	onMount(() => () => cy?.destroy());
 </script>
 
@@ -334,10 +344,13 @@
 			<div class="flex gap-3 items-stretch" class:hidden={labelsList.length === 0}>
 				<!-- Cytoscape mounts here regardless of state -- kept in the DOM so bind:this is always
 				     available by the time loadGraph() runs. -->
+				<!-- Inline-size containment keeps the canvas pixel width from forcing the row wider than the
+				     card; the details panel then takes its share of the row. -->
 				<div
-					bind:this={container}
-					class="h-[500px] min-w-0 flex-1 rounded-lg border border-zinc-200 bg-zinc-50"
-				></div>
+					class="h-[500px] min-w-0 flex-1 overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50 [contain:inline-size]"
+				>
+					<div bind:this={container} use:watchSize class="h-full w-full"></div>
+				</div>
 
 				{#if selected}
 					<aside
