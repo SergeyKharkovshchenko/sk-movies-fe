@@ -202,7 +202,10 @@ async function knowledgeBuilds(label: string) {
 }
 
 async function knowledgeBuild(id: string) {
-	return await handleFetch(`${apiUrl}/knowledge/builds/${encodeURIComponent(id)}`, FetchMethods.GET);
+	return await handleFetch(
+		`${apiUrl}/knowledge/builds/${encodeURIComponent(id)}`,
+		FetchMethods.GET
+	);
 }
 
 async function knowledgeBuildResume(id: string) {
