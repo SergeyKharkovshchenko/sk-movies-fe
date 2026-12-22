@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest';
+import {
+	barParts,
+	canResume,
+	canRetryFailed,
+	chunkSummary,
+	isActiveBuild,
+	stuckHint,
+	type BuildStatus
+} from './builds';
+
+const counts = (status: BuildStatus, total: number, done: number, failed: number) => ({
+	status,
+	totalChunks: total,
+	doneChunks: done,
+	failedChunks: failed
+});
+
+describe('barParts', () => {
+	it('splits the total into done and failed shares', () => {
+		expect(barParts(counts('EXTRACTING', 40, 20, 10))).toEqual({ done: 50, failed: 25 });
+	});
+
+	it('is empty while nothing is known and full for a finished build without chunks', () => {
+		expect(barParts(counts('PREPARING', 0, 0, 0))).toEqual({ done: 0, failed: 0 });
+		expect(barParts(counts('DONE', 0, 0, 0))).toEqual({ done: 100, failed: 0 });
+	});
+
+	it('never goes past 100', () => {
+		expect(barParts(counts('EXTRACTING', 2, 5, 0)).done).toBe(100);
+	});
+});
+
+describe('actions', () => {
+	it('resume is for builds that are still running', () => {
+		expect(canResume({ status: 'EXTRACTING' })).toBe(true);
+		expect(canResume({ status: 'FINALIZING' })).toBe(true);
+		expect(canResume({ status: 'PREPARING' })).toBe(false);
+		expect(canResume({ status: 'DONE' })).toBe(false);
+	});
+
+	it('retry failed needs a finished build with failed chunks', () => {
+		expect(canRetryFailed({ status: 'DONE_WITH_ERRORS', failedChunks: 2 })).toBe(true);
+		expect(canRetryFailed({ status: 'DONE_WITH_ERRORS', failedChunks: 0 })).toBe(false);
+		expect(canRetryFailed({ status: 'FAILED', failedChunks: 2 })).toBe(false);
+	});
+
+	it('knows which statuses are active', () => {
+		expect(isActiveBuild({ status: 'EXTRACTING' })).toBe(true);
+		expect(isActiveBuild({ status: 'DONE_WITH_ERRORS' })).toBe(false);
+	});
+});
+
+describe('stuckHint', () => {
+	const now = new Date('2026-12-22T12:00:00Z').getTime();
+
+	it('flags an active build that has not moved for a while', () => {
+		expect(stuckHint({ status: 'EXTRACTING', updatedAt: '2026-12-22T11:50:00Z' }, now)).toBe(
+			'No progress for 10 min. Try Resume.'
+		);
+	});
+
+	it('stays quiet for a recent update or a finished build', () => {
+		expect(stuckHint({ status: 'EXTRACTING', updatedAt: '2026-12-22T11:58:00Z' }, now)).toBeNull();
+		expect(stuckHint({ status: 'DONE', updatedAt: '2026-12-22T10:00:00Z' }, now)).toBeNull();
+	});
+});
+
+describe('chunkSummary', () => {
+	it('shows done, total and failed', () => {
+		expect(chunkSummary({ totalChunks: 40, doneChunks: 38, failedChunks: 2 })).toBe(
+			'38/40 chunks, 2 failed'
+		);
+		expect(chunkSummary({ totalChunks: 0, doneChunks: 0, failedChunks: 0 })).toBe('no text chunks');
+	});
+});
