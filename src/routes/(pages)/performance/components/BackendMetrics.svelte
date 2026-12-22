@@ -271,6 +271,7 @@
 </script>
 
 {#snippet grafanaLink(dashboardId: string)}
+	<!-- eslint-disable svelte/no-navigation-without-resolve -- external Grafana URL, not an app route -->
 	<a
 		href={traceUrl(dashboardId)}
 		target="_blank"
@@ -279,6 +280,7 @@
 	>
 		Open in Grafana <span aria-hidden="true">↗</span>
 	</a>
+	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {/snippet}
 
 <div class="viz-root flex flex-col gap-6">

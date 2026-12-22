@@ -260,7 +260,7 @@
 		sourceText = (p.text as string) ?? '';
 		sourceFiles = (p.files as { name: string; content: string }[]) ?? [];
 		droppedPairs = key === 'taxonomy' && Array.isArray(p.dropped) ? p.dropped.map(String) : [];
-		const { terms: _t, ...rest } = p;
+		const rest = Object.fromEntries(Object.entries(p).filter(([name]) => name !== 'terms'));
 		vocabularyExtras = key === 'vocabulary' ? rest : {};
 		attributeSuggestions =
 			key === 'metadata' && Array.isArray(p.suggestions) ? (p.suggestions as Attribute[]) : [];
