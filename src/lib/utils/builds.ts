@@ -92,3 +92,21 @@ export function chunkSummary(b: Pick<KgBuild, 'totalChunks' | 'doneChunks' | 'fa
 	const failed = b.failedChunks > 0 ? `, ${b.failedChunks} failed` : '';
 	return `${b.doneChunks}/${b.totalChunks} chunks${failed}`;
 }
+
+/**
+ * handleFetch returns the parsed body whatever the HTTP status, so an error arrives as a normal value.
+ * A Spring error body looks like { timestamp, status: 405, error: "Method Not Allowed", path }.
+ * Returns a readable message for such a body, or null when the reply is not an error.
+ */
+export function responseError(res: unknown): string | null {
+	if (res === null || typeof res !== 'object' || Array.isArray(res)) return null;
+	const r = res as Record<string, unknown>;
+	if (typeof r.status !== 'number' || r.status < 400) return null;
+	const reason = typeof r.error === 'string' ? r.error : '';
+	const text = `HTTP ${r.status}${reason ? ` ${reason}` : ''}`;
+	return r.status === 404 || r.status === 405
+		? `${text}. The backend probably does not have the build monitor yet.`
+		: text;
+}
+
+export const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));

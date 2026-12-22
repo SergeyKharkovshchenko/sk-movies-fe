@@ -5,6 +5,7 @@ import {
 	canRetryFailed,
 	chunkSummary,
 	isActiveBuild,
+	responseError,
 	stuckHint,
 	type BuildStatus
 } from './builds';
@@ -72,5 +73,30 @@ describe('chunkSummary', () => {
 			'38/40 chunks, 2 failed'
 		);
 		expect(chunkSummary({ totalChunks: 0, doneChunks: 0, failedChunks: 0 })).toBe('no text chunks');
+	});
+});
+
+describe('responseError', () => {
+	it('turns a Spring error body into a message', () => {
+		expect(
+			responseError({
+				timestamp: 'x',
+				status: 405,
+				error: 'Method Not Allowed',
+				path: '/knowledge/builds'
+			})
+		).toBe(
+			'HTTP 405 Method Not Allowed. The backend probably does not have the build monitor yet.'
+		);
+		expect(responseError({ status: 500, error: 'Internal Server Error' })).toBe(
+			'HTTP 500 Internal Server Error'
+		);
+	});
+
+	it('does not mistake a build or a list for an error', () => {
+		expect(responseError([])).toBeNull();
+		expect(responseError({ id: 'b1', status: 'FAILED', error: 'boom' })).toBeNull();
+		expect(responseError({ id: 'b1', message: 'Done.' })).toBeNull();
+		expect(responseError(undefined)).toBeNull();
 	});
 });

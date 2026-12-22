@@ -8,7 +8,9 @@
 		canResume,
 		canRetryFailed,
 		chunkSummary,
+		errorText,
 		isActiveBuild,
+		responseError,
 		stuckHint,
 		type KgBuild,
 		type KgBuildDetail
@@ -33,14 +35,21 @@
 		const l = label.trim();
 		if (!l) return;
 		try {
-			builds = ((await KnowledgeAPIService.knowledgeBuilds(l)) ?? []) as KgBuild[];
+			const list = await KnowledgeAPIService.knowledgeBuilds(l);
+			const bad = responseError(list);
+			if (bad || !Array.isArray(list)) throw new Error(bad ?? 'unexpected reply from the backend');
+			builds = list as KgBuild[];
 			anyActive = builds.some(isActiveBuild);
 			if (openId) {
-				detail = (await KnowledgeAPIService.knowledgeBuild(openId)) as KgBuildDetail;
+				const one = await KnowledgeAPIService.knowledgeBuild(openId);
+				const badOne = responseError(one);
+				if (badOne) throw new Error(badOne);
+				detail = one as KgBuildDetail;
 			}
 			error = '';
 		} catch (e) {
-			error = `Could not load builds: ${e}`;
+			anyActive = false;
+			error = `Could not load builds: ${errorText(e)}`;
 		} finally {
 			loaded = true;
 		}
@@ -81,6 +90,8 @@
 			const res = (await (kind === 'resume'
 				? KnowledgeAPIService.knowledgeBuildResume(b.id)
 				: KnowledgeAPIService.knowledgeBuildRetryFailed(b.id))) as Record<string, unknown>;
+			const bad = responseError(res);
+			if (bad) throw new Error(bad);
 			message =
 				kind === 'resume'
 					? String(res?.message ?? 'Done.')
@@ -89,7 +100,7 @@
 						: String(res?.message ?? 'Nothing to retry.');
 			await refresh();
 		} catch (e) {
-			message = `Failed: ${e}`;
+			message = `Failed: ${errorText(e)}`;
 		} finally {
 			busy = false;
 		}
