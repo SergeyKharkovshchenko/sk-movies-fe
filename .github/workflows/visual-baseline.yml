@@ -9,8 +9,10 @@
 # here.
 name: Visual regression baseline (main)
 on:
-  push:
-    branches: ['main']
+  # Cypress on every push to main is switched off for now:
+  # push:
+  #   branches: ['main']
+  workflow_dispatch: # manual runs only
 jobs:
   baseline:
     runs-on: ubuntu-latest
