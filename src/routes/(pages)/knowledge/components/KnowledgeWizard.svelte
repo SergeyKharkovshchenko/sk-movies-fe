@@ -54,10 +54,14 @@
 	// for the deterministic /knowledge/import-csv path instead of the LLM suggest/process path.
 	// `label`, when set, also fills the Knowledge Base Label so the set's probe questions in the
 	// chat (keyed by label) line up with what gets imported.
-	const CSV_SAMPLE_SETS: Record<string, { menuLabel: string; title: string; files: Record<string, string>; label?: string }> = {
+	const CSV_SAMPLE_SETS: Record<
+		string,
+		{ menuLabel: string; title: string; files: Record<string, string>; label?: string }
+	> = {
 		insurance: {
 			menuLabel: 'Insurance Claims CSV Tables',
-			title: 'Load the P&C insurance CSV tables (policies, claims, parties, amounts, …) for direct Neo4j import',
+			title:
+				'Load the P&C insurance CSV tables (policies, claims, parties, amounts, …) for direct Neo4j import',
 			files: insuranceCsvSamples
 		},
 		food2: {
@@ -210,7 +214,11 @@
 		csvImportError = '';
 		csvImportResult = null;
 		try {
-			const res = await KnowledgeAPIService.knowledgeImportCsv(label.trim(), csvFiles, deepAnalysis);
+			const res = await KnowledgeAPIService.knowledgeImportCsv(
+				label.trim(),
+				csvFiles,
+				deepAnalysis
+			);
 			// handleFetch resolves (not throws) on an HTTP 500 -- the backend reports failures as { error }.
 			if (res?.error) csvImportError = `Failed to import CSVs: ${res.error}`;
 			else csvImportResult = res;
@@ -706,8 +714,8 @@
 				</select>
 			</div>
 			<p class="text-xs text-zinc-400 mb-2">
-				Parsed and written straight to Neo4j by column-naming convention (e.g. "Claim_Identifier")
-				— no LLM step. Each row with its own "&lt;Table&gt;_Identifier" column becomes a node;
+				Parsed and written straight to Neo4j by column-naming convention (e.g. "Claim_Identifier") —
+				no LLM step. Each row with its own "&lt;Table&gt;_Identifier" column becomes a node;
 				foreign-key columns become relationships; a flattened sentence per row is also embedded for
 				vector search. Safe to run multiple times or alongside the text flow above under the same
 				label.
@@ -764,14 +772,17 @@
 					</p>
 				{/if}
 				{#if csvImportResult}
-					<div class="mt-2 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
+					<div
+						class="mt-2 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2"
+					>
 						{#if csvImportResult.mode === 'inferred'}
 							Imported {csvImportResult.tablesProcessed} table(s) into '{csvImportResult.label}': {csvImportResult.nodesWritten}
 							node(s), {csvImportResult.relationshipsCreated} relationship(s), {csvImportResult.inferredRelationships}
 							derived via taxonomy, {csvImportResult.sharedNodes} node(s) shared across files, {csvImportResult.rowsEmbedded}
 							row(s) embedded.
 							{#if csvImportResult.taxonomy}
-								Deep analysis placed {csvImportResult.taxonomy.placed} of {csvImportResult.taxonomy.unplacedBefore ?? 0}
+								Deep analysis placed {csvImportResult.taxonomy.placed} of {csvImportResult.taxonomy
+									.unplacedBefore ?? 0}
 								unclassified item(s), grouped {csvImportResult.taxonomy.groupedTopLevels} top-level categories{#if csvImportResult.taxonomy.newCategories?.length}
 									, new categories: {csvImportResult.taxonomy.newCategories.join(', ')}{/if}.
 							{/if}
