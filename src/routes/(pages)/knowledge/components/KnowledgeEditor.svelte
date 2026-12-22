@@ -23,7 +23,13 @@
 	const label = $derived(focus.label);
 	let names = $state<string[]>([]);
 	let relationTypes = $state<string[]>([]);
+	let entityTypes = $state<string[]>([]);
 	let query = $state('');
+	let creating = $state(false);
+	let newName = $state('');
+	let newType = $state('');
+	let renaming = $state(false);
+	let renameTo = $state('');
 	let selected = $state('');
 	let node = $state<NodeData | null>(null);
 	let tab = $state<Tab>('relations');
@@ -93,6 +99,10 @@
 		}
 	});
 
+	// Node labels that are entity types: not the builder's, and not the knowledge base's own label.
+	const isTypeLabel = (l: string) =>
+		!['Chunk', 'Section', 'KGNode'].includes(l) && l !== label.replace(/[^a-zA-Z0-9]/g, '_');
+
 	async function loadGraph(keepSelection = false) {
 		const current = label;
 		if (!current) return;
@@ -107,6 +117,11 @@
 						(n: { labels?: string[] }) => !n.labels?.some((l) => l === 'Chunk' || l === 'Section')
 					)
 					.map((n: { id: string }) => n.id)
+			)
+		].sort();
+		entityTypes = [
+			...new Set<string>(
+				res.nodes.flatMap((n: { labels?: string[] }) => n.labels ?? []).filter(isTypeLabel)
 			)
 		].sort();
 		relationTypes = [...new Set<string>(res.edges.map((e: { type: string }) => e.type))]
@@ -127,6 +142,7 @@
 
 	async function open(name: string) {
 		selected = name;
+		renaming = false;
 		focus.setNode(name);
 		report('');
 		clearIdeas();
@@ -163,6 +179,55 @@
 			await loadGraph(true);
 			await reload();
 			report(success);
+		}
+		busy = false;
+		return !error;
+	}
+
+	async function createEntity() {
+		const name = newName.trim().replace(/\s+/g, ' ');
+		if (!name) return;
+		const res = await entityChange(
+			() => KnowledgeAPIService.editorCreateEntity(label, name, newType),
+			`Created "${name}".`
+		);
+		if (res) {
+			creating = false;
+			newName = '';
+			newType = '';
+			query = '';
+			await open(name);
+		}
+	}
+
+	async function renameEntity() {
+		const to = renameTo.trim().replace(/\s+/g, ' ');
+		if (!to || to === selected) return (renaming = false);
+		const res = await entityChange(
+			() => KnowledgeAPIService.editorRenameEntity(label, selected, to),
+			`Renamed to "${to}".`
+		);
+		if (res) {
+			renaming = false;
+			await open(to);
+		}
+	}
+
+	// Creating or renaming: shows the server's error, or a warning when search embedding failed.
+	async function entityChange(
+		action: () => Promise<{ error?: string; embedded?: boolean } | undefined>,
+		success: string
+	) {
+		busy = true;
+		report('');
+		const res = await action();
+		const error = problem(res);
+		if (error) report(error, true);
+		else {
+			await loadGraph(true);
+			report(
+				res?.embedded === false ? `${success} Its name could not be embedded for search.` : success
+			);
 		}
 		busy = false;
 		return !error;
@@ -311,6 +376,45 @@
 				aria-label="Search entities"
 				bind:value={query}
 			/>
+			{#if creating}
+				<form
+					class="flex flex-col gap-1.5 rounded-md border border-zinc-200 p-2"
+					onsubmit={(e) => {
+						e.preventDefault();
+						createEntity();
+					}}
+				>
+					<input
+						class={field}
+						placeholder="Name"
+						aria-label="New entity name"
+						maxlength="200"
+						bind:value={newName}
+					/>
+					<input
+						class={field}
+						placeholder="Type (optional)"
+						aria-label="New entity type"
+						list="editor-entity-types"
+						bind:value={newType}
+					/>
+					<datalist id="editor-entity-types">
+						{#each entityTypes as t (t)}
+							<option value={t}></option>
+						{/each}
+					</datalist>
+					<div class="flex gap-2">
+						<button type="submit" class={primary} disabled={busy || !newName.trim()}>Create</button>
+						<button type="button" class={secondary} onclick={() => (creating = false)}>
+							Cancel
+						</button>
+					</div>
+				</form>
+			{:else}
+				<button class={secondary} disabled={busy || !label} onclick={() => (creating = true)}>
+					+ New entity
+				</button>
+			{/if}
 			<ul class="max-h-96 overflow-y-auto rounded-md border border-zinc-200">
 				{#each shown as name (name)}
 					<li>
@@ -333,8 +437,41 @@
 				<p class="text-zinc-400">{selected ? 'Loading…' : 'Pick an entity to edit.'}</p>
 			{:else}
 				<div class="mb-3 flex items-center justify-between gap-2">
-					<h3 class="text-sm font-semibold text-zinc-800">{node.name}</h3>
-					<button class={secondary} disabled={busy} onclick={suggest}>✨ Suggest</button>
+					{#if renaming}
+						<form
+							class="flex min-w-0 flex-1 gap-2"
+							onsubmit={(e) => {
+								e.preventDefault();
+								renameEntity();
+							}}
+						>
+							<input
+								class="{field} min-w-0 flex-1"
+								aria-label="New name"
+								maxlength="200"
+								bind:value={renameTo}
+							/>
+							<button type="submit" class={primary} disabled={busy || !renameTo.trim()}>
+								Save
+							</button>
+							<button type="button" class={secondary} onclick={() => (renaming = false)}>
+								Cancel
+							</button>
+						</form>
+					{:else}
+						<div class="flex min-w-0 items-center gap-2">
+							<h3 class="truncate text-sm font-semibold text-zinc-800">{node.name}</h3>
+							<button
+								class={secondary}
+								disabled={busy}
+								onclick={() => {
+									renameTo = node?.name ?? '';
+									renaming = true;
+								}}>Rename</button
+							>
+						</div>
+						<button class={secondary} disabled={busy} onclick={suggest}>✨ Suggest</button>
+					{/if}
 				</div>
 
 				{#if tab === 'relations'}
