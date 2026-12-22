@@ -12,6 +12,8 @@ export interface KgBuild {
 	id: string;
 	label: string;
 	status: BuildStatus;
+	/** csv: imported without the LLM, so there are no chunks. null for builds from before this field. */
+	sourceKind: 'csv' | 'text' | null;
 	totalChunks: number;
 	doneChunks: number;
 	failedChunks: number;
@@ -87,8 +89,15 @@ export function stuckHint(
 	return `No progress for ${minutes} min. Try Resume.`;
 }
 
-export function chunkSummary(b: Pick<KgBuild, 'totalChunks' | 'doneChunks' | 'failedChunks'>) {
-	if (b.totalChunks <= 0) return 'no text chunks';
+export function chunkSummary(
+	b: Pick<KgBuild, 'status' | 'totalChunks' | 'doneChunks' | 'failedChunks'> &
+		Partial<Pick<KgBuild, 'sourceKind'>>
+) {
+	// The chunk count is only known once preparation has finished.
+	if (b.status === 'PREPARING') return 'preparing…';
+	if (b.totalChunks <= 0) {
+		return b.sourceKind === 'csv' ? 'CSV import, no extraction needed' : 'no text to extract';
+	}
 	const failed = b.failedChunks > 0 ? `, ${b.failedChunks} failed` : '';
 	return `${b.doneChunks}/${b.totalChunks} chunks${failed}`;
 }
