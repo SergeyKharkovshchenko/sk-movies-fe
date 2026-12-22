@@ -194,6 +194,31 @@ async function ontologyPopulate(
 	}
 }
 
+async function knowledgeBuilds(label: string) {
+	return await handleFetch(
+		`${apiUrl}/knowledge/builds?label=${encodeURIComponent(label)}`,
+		FetchMethods.GET
+	);
+}
+
+async function knowledgeBuild(id: string) {
+	return await handleFetch(`${apiUrl}/knowledge/builds/${encodeURIComponent(id)}`, FetchMethods.GET);
+}
+
+async function knowledgeBuildResume(id: string) {
+	return await handleFetch(
+		`${apiUrl}/knowledge/builds/${encodeURIComponent(id)}/resume`,
+		FetchMethods.POST
+	);
+}
+
+async function knowledgeBuildRetryFailed(id: string) {
+	return await handleFetch(
+		`${apiUrl}/knowledge/builds/${encodeURIComponent(id)}/retry-failed`,
+		FetchMethods.POST
+	);
+}
+
 async function getProductHierarchy() {
 	return {
 		id: 'GPH:3042193b-f710-4187-94ff-3f4a0e65faf6',
@@ -742,6 +767,10 @@ export const KnowledgeAPIService = {
 	ontologyApprove,
 	ontologyReset,
 	ontologyPopulate,
+	knowledgeBuilds,
+	knowledgeBuild,
+	knowledgeBuildResume,
+	knowledgeBuildRetryFailed,
 	compareAnalyze
 };
 

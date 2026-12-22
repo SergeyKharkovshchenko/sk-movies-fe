@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { KnowledgeAPIService } from '$services/apiService';
 	import EditableTable from './EditableTable.svelte';
+	import BuildMonitor from './BuildMonitor.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import {
 		STAGES,
@@ -909,6 +910,8 @@
 						{#if embeddedCount > 0}Embedded this run: {embeddedCount}.{/if}
 					</p>
 				</div>
+
+				<BuildMonitor {label} {building} />
 
 				{#if log.length > 0}
 					<ul
