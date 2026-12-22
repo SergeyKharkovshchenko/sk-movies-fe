@@ -741,6 +741,14 @@ async function editorSetIri(label: string, name: string, iri: string) {
 	return await handleFetch(editorUrl(label, '/iri'), FetchMethods.PUT, {}, { name, iri });
 }
 
+async function editorCreateEntity(label: string, name: string, type: string) {
+	return await handleFetch(editorUrl(label, '/entities'), FetchMethods.POST, {}, { name, type });
+}
+
+async function editorRenameEntity(label: string, name: string, newName: string) {
+	return await handleFetch(editorUrl(label, '/entities'), FetchMethods.PUT, {}, { name, newName });
+}
+
 async function editorSetMetadata(label: string, metadata: Record<string, unknown>) {
 	return await handleFetch(editorUrl(label, '/metadata'), FetchMethods.PUT, {}, metadata);
 }
@@ -758,6 +766,8 @@ export const KnowledgeAPIService = {
 	editorUpdateRelation,
 	editorDeleteRelation,
 	editorSetIri,
+	editorCreateEntity,
+	editorRenameEntity,
 	editorSetMetadata,
 	editorSuggest,
 	suggestSections,
