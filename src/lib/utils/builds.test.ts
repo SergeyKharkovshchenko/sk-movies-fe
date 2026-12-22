@@ -71,11 +71,27 @@ describe('stuckHint', () => {
 });
 
 describe('chunkSummary', () => {
+	const b = (
+		status: BuildStatus,
+		total: number,
+		done = 0,
+		failed = 0,
+		sourceKind: 'csv' | 'text' | null = 'text'
+	) => ({ status, totalChunks: total, doneChunks: done, failedChunks: failed, sourceKind });
+
 	it('shows done, total and failed', () => {
-		expect(chunkSummary({ totalChunks: 40, doneChunks: 38, failedChunks: 2 })).toBe(
-			'38/40 chunks, 2 failed'
-		);
-		expect(chunkSummary({ totalChunks: 0, doneChunks: 0, failedChunks: 0 })).toBe('no text chunks');
+		expect(chunkSummary(b('EXTRACTING', 40, 38, 2))).toBe('38/40 chunks, 2 failed');
+		expect(chunkSummary(b('DONE', 40, 40))).toBe('40/40 chunks');
+	});
+
+	it('says preparing until the chunks are known', () => {
+		expect(chunkSummary(b('PREPARING', 0))).toBe('preparing…');
+	});
+
+	it('explains a build without chunks', () => {
+		expect(chunkSummary(b('DONE', 0, 0, 0, 'csv'))).toBe('CSV import, no extraction needed');
+		expect(chunkSummary(b('DONE', 0, 0, 0, 'text'))).toBe('no text to extract');
+		expect(chunkSummary(b('DONE', 0, 0, 0, null))).toBe('no text to extract');
 	});
 });
 
