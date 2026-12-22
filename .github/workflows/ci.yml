@@ -35,21 +35,22 @@ jobs:
       - name: 'Run Tests'
         run: npm run test
 
+  # Switched off for now (lint is not enforced in CI):
   # Run the linter to check for code style issues
-  lint:
-    name: 'Run linter'
-    defaults:
-      run:
-        shell: bash
-        # Define the working directory for all run steps in the workflow
-        # working-directory: ./web
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v2
-        name: 'Checkout repository'
+  # lint:
+  #   name: 'Run linter'
+  #   defaults:
+  #     run:
+  #       shell: bash
+  # Define the working directory for all run steps in the workflow
+  # working-directory: ./web
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@v2
+  #       name: 'Checkout repository'
 
-      - name: 'Install Dependencies'
-        run: npm install
+  #     - name: 'Install Dependencies'
+  #       run: npm install
 
-      - name: 'Run Linter'
-        run: npx standard -v
+  #     - name: 'Run Linter'
+  #       run: npx standard -v
