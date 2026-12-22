@@ -49,8 +49,6 @@
 		if (span.depth === 0) return 'var(--series-1)';
 		return 'var(--series-3)';
 	}
-
-	const selectedSpan = $derived(detail?.spans.find((s) => s.spanId === selected) ?? null);
 </script>
 
 <div class="border-t border-zinc-100 bg-zinc-50 px-4 py-3">

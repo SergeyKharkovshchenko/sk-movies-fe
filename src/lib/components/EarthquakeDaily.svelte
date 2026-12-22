@@ -30,9 +30,8 @@
 	const rangeInvalid = $derived(!!from && !!to && from > to);
 
 	function shiftDays(iso: string, delta: number): string {
-		const d = new Date(`${iso}T00:00:00Z`);
-		d.setUTCDate(d.getUTCDate() + delta);
-		return d.toISOString().slice(0, 10);
+		const DAY_MS = 86_400_000; // UTC has no daylight saving, so a day is always this long
+		return new Date(Date.parse(`${iso}T00:00:00Z`) + delta * DAY_MS).toISOString().slice(0, 10);
 	}
 
 	function maxOf(a: string, b: string) {

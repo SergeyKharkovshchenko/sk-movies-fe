@@ -115,10 +115,9 @@
 	}
 
 	function toggleClass(name: string) {
-		const next = new Set(hiddenClasses);
-		if (next.has(name)) next.delete(name);
-		else next.add(name);
-		hiddenClasses = next;
+		hiddenClasses = hiddenClasses.has(name)
+			? new Set([...hiddenClasses].filter((c) => c !== name))
+			: new Set([...hiddenClasses, name]);
 		redraw();
 	}
 
