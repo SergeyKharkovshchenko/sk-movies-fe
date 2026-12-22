@@ -110,3 +110,78 @@ export function responseError(res: unknown): string | null {
 }
 
 export const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+// ── One row per queue message ───────────────────────────────────────────────
+
+/** A chunk of a build: one message on the extract queue. */
+export interface BuildMessage {
+	section: string;
+	sectionIndex: number;
+	chunk: number;
+	status: 'PENDING' | 'DONE' | 'FAILED';
+	attempts: number;
+	maxAttempts: number;
+	accepted: number;
+	rejected: number;
+	error: string | null;
+	updatedAt: string;
+}
+
+export interface MessageView {
+	label: string;
+	className: string;
+}
+
+const GREY = 'bg-zinc-100 text-zinc-600';
+const BLUE = 'bg-sky-100 text-sky-700';
+
+/** Status of one chunk message. A pending chunk that was already tried is waiting for, or in, a retry. */
+export function messageView(
+	m: Pick<BuildMessage, 'status' | 'attempts' | 'maxAttempts'>
+): MessageView {
+	if (m.status === 'DONE') return { label: 'Done', className: STATUS_CLASS.DONE };
+	if (m.status === 'FAILED') return { label: 'Failed', className: STATUS_CLASS.FAILED };
+	if (m.attempts > 0) {
+		return {
+			label: `Retry ${m.attempts}/${m.maxAttempts}`,
+			className: STATUS_CLASS.DONE_WITH_ERRORS
+		};
+	}
+	return { label: 'Queued', className: GREY };
+}
+
+/**
+ * The finalize message (embed, reconcile, publish) is sent when the last chunk finishes, so its status
+ * follows the build: waiting until then, running while FINALIZING, then done or failed.
+ */
+export function finalizeView(
+	b: Pick<KgBuild, 'status' | 'doneChunks' | 'failedChunks' | 'totalChunks'>
+): MessageView {
+	switch (b.status) {
+		case 'FINALIZING':
+			return { label: 'Running', className: BLUE };
+		case 'DONE':
+		case 'DONE_WITH_ERRORS':
+			return { label: 'Done', className: STATUS_CLASS.DONE };
+		case 'FAILED':
+			return b.totalChunks > 0 && b.doneChunks + b.failedChunks >= b.totalChunks
+				? { label: 'Failed', className: STATUS_CLASS.FAILED }
+				: { label: 'Not sent', className: GREY };
+		default:
+			return { label: 'Waiting', className: GREY };
+	}
+}
+
+/** "8 done, 1 retrying, 2 queued, 1 failed", leaving out the zeros. */
+export function messageCounts(list: Pick<BuildMessage, 'status' | 'attempts'>[]): string {
+	const n = {
+		done: list.filter((m) => m.status === 'DONE').length,
+		retrying: list.filter((m) => m.status === 'PENDING' && m.attempts > 0).length,
+		queued: list.filter((m) => m.status === 'PENDING' && m.attempts === 0).length,
+		failed: list.filter((m) => m.status === 'FAILED').length
+	};
+	const parts = (Object.keys(n) as (keyof typeof n)[])
+		.filter((k) => n[k] > 0)
+		.map((k) => `${n[k]} ${k}`);
+	return parts.length > 0 ? parts.join(', ') : 'none';
+}

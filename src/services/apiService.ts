@@ -208,6 +208,13 @@ async function knowledgeBuild(id: string) {
 	);
 }
 
+async function knowledgeBuildChunks(id: string) {
+	return await handleFetch(
+		`${apiUrl}/knowledge/builds/${encodeURIComponent(id)}/chunks`,
+		FetchMethods.GET
+	);
+}
+
 async function knowledgeBuildResume(id: string) {
 	return await handleFetch(
 		`${apiUrl}/knowledge/builds/${encodeURIComponent(id)}/resume`,
@@ -772,6 +779,7 @@ export const KnowledgeAPIService = {
 	ontologyPopulate,
 	knowledgeBuilds,
 	knowledgeBuild,
+	knowledgeBuildChunks,
 	knowledgeBuildResume,
 	knowledgeBuildRetryFailed,
 	compareAnalyze

@@ -4,6 +4,9 @@ import {
 	canResume,
 	canRetryFailed,
 	chunkSummary,
+	finalizeView,
+	messageCounts,
+	messageView,
 	isActiveBuild,
 	responseError,
 	stuckHint,
@@ -98,5 +101,57 @@ describe('responseError', () => {
 		expect(responseError({ id: 'b1', status: 'FAILED', error: 'boom' })).toBeNull();
 		expect(responseError({ id: 'b1', message: 'Done.' })).toBeNull();
 		expect(responseError(undefined)).toBeNull();
+	});
+});
+
+describe('messageView', () => {
+	const m = (status: 'PENDING' | 'DONE' | 'FAILED', attempts: number) => ({
+		status,
+		attempts,
+		maxAttempts: 3
+	});
+
+	it('names the state of one chunk message', () => {
+		expect(messageView(m('PENDING', 0)).label).toBe('Queued');
+		expect(messageView(m('PENDING', 2)).label).toBe('Retry 2/3');
+		expect(messageView(m('DONE', 1)).label).toBe('Done');
+		expect(messageView(m('FAILED', 3)).label).toBe('Failed');
+	});
+});
+
+describe('finalizeView', () => {
+	const b = (status: BuildStatus, total = 4, done = 4, failed = 0) => ({
+		status,
+		totalChunks: total,
+		doneChunks: done,
+		failedChunks: failed
+	});
+
+	it('follows the build', () => {
+		expect(finalizeView(b('EXTRACTING', 4, 2)).label).toBe('Waiting');
+		expect(finalizeView(b('FINALIZING')).label).toBe('Running');
+		expect(finalizeView(b('DONE')).label).toBe('Done');
+		expect(finalizeView(b('DONE_WITH_ERRORS', 4, 3, 1)).label).toBe('Done');
+	});
+
+	it('tells a failed finalize from a build that failed before it was sent', () => {
+		expect(finalizeView(b('FAILED', 4, 4, 0)).label).toBe('Failed');
+		expect(finalizeView(b('FAILED', 0, 0, 0)).label).toBe('Not sent');
+		expect(finalizeView(b('FAILED', 4, 1, 0)).label).toBe('Not sent');
+	});
+});
+
+describe('messageCounts', () => {
+	it('counts by state and leaves out the zeros', () => {
+		expect(
+			messageCounts([
+				{ status: 'DONE', attempts: 1 },
+				{ status: 'DONE', attempts: 1 },
+				{ status: 'PENDING', attempts: 2 },
+				{ status: 'PENDING', attempts: 0 },
+				{ status: 'FAILED', attempts: 3 }
+			])
+		).toBe('2 done, 1 retrying, 1 queued, 1 failed');
+		expect(messageCounts([])).toBe('none');
 	});
 });
