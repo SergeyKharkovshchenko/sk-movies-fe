@@ -128,7 +128,7 @@
 	{#if !loaded}
 		<p class="text-zinc-400">Loading…</p>
 	{:else if builds.length === 0}
-		<p class="text-zinc-400">No builds yet for "{label}".</p>
+		{#if !error}<p class="text-zinc-400">No builds yet for "{label}".</p>{/if}
 	{:else}
 		<ul class="space-y-1">
 			{#each builds as b (b.id)}
