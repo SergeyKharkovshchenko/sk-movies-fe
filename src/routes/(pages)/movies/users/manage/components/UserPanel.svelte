@@ -42,6 +42,7 @@
 	let tab = $state('reviews');
 	let loadingReviews = $state(false);
 	let hasEmbedding = $state<boolean | null>(null);
+	let statusFailed = $state(false);
 	let creating = $state(false);
 	let searching = $state(false);
 	let message = $state('');
@@ -66,12 +67,20 @@
 		} else {
 			loadingReviews = false;
 		}
-		commentsStore.getEmbeddingStatus(id).then((res) => {
-			if (id === userId) hasEmbedding = res?.error ? null : Boolean(res?.hasEmbedding);
-		});
+		checkStatus(id);
 	});
 
+	async function checkStatus(id: string) {
+		statusFailed = false;
+		hasEmbedding = null;
+		const res = await commentsStore.getEmbeddingStatus(id);
+		if (id !== userId) return;
+		if (!res || res.error || typeof res.hasEmbedding !== 'boolean') statusFailed = true;
+		else hasEmbedding = res.hasEmbedding;
+	}
+
 	async function createEmbedding() {
+		if (statusFailed) return checkStatus(userId);
 		if (hasEmbedding !== false || creating) return;
 		const id = userId;
 		creating = true;
@@ -159,15 +168,18 @@
 					<Tooltip.Root delayDuration={0}>
 						<Tooltip.Trigger
 							class={btn}
-							aria-disabled={hasEmbedding !== false || creating}
+							aria-disabled={(hasEmbedding !== false && !statusFailed) || creating}
 							onclick={createEmbedding}
 						>
 							{#if creating}<i class="fa-solid fa-spinner mr-2 animate-spin"></i>{/if}
-							Create embedding
+							{statusFailed ? 'Retry status check' : 'Create embedding'}
 						</Tooltip.Trigger>
 						<Tooltip.Portal>
 							<Tooltip.Content sideOffset={8} class={tip}>
-								{#if hasEmbedding}
+								{#if statusFailed}
+									Could not check whether an embedding exists (backend unreachable or outdated).
+									Click to retry.
+								{:else if hasEmbedding}
 									This user already has an embedding, so there is nothing to create. It is the
 									average vector of their top rated movies, stored on the user in Neo4j.
 								{:else if hasEmbedding === null}
