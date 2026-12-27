@@ -12,9 +12,6 @@
 			<Headline isSelected={false} on:handleClick={() => goto('/movies/users/manage')}
 				>RATINGS BY USERS</Headline
 			>
-			<Headline isSelected={false} on:handleClick={() => goto('/movies/users/thirdparty')}
-				>3rd PARTY AUTH</Headline
-			>
 			<Headline isSelected={false} on:handleClick={() => goto('/movies/users/test-user')}
 				>TEST_USER</Headline
 			>

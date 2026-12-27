@@ -7,14 +7,10 @@
 
 	let { movie, minimizeTable } = $props();
 
-	async function handleProductRowClick(movie: Property) {
-		await moviesStore.getCommentsByMovieId(movie.movieId);
-
-		// if ($selectedMovie.movieId == movie.genre0.movieId) {
-		// 	// selectedMovie.reset();
-		// } else {
+	// Opens the panel at once; the reviews load behind it, so a slow or failing request cannot keep it shut.
+	function handleProductRowClick(movie: Property) {
 		selectedMovie.set(movie);
-		// }
+		moviesStore.getCommentsByMovieId(movie.movieId).catch(() => {});
 	}
 </script>
 

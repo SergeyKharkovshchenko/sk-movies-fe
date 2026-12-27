@@ -26,9 +26,6 @@
 				icon="fa-sitemap"
 				disabled={false}>Update</HeadlineSecondary
 			>
-			<Headline isSelected={false} on:handleClick={() => goto('/movies/movies/recommendations')}
-				>RECOMMENDATIONS</Headline
-			>
 		</SecondaryNavigation>
 	{/if}
 
