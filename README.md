@@ -1,3 +1,14 @@
+## Earthquakes page
+
+`/earthquakes` shows the daily earthquake count and average magnitude as two small charts or a table, for a date range
+(`EarthquakeDaily.svelte`, `MiniDailyChart.svelte`). The data comes from the backend (`GET /earthquakes/range` and
+`/earthquakes/daily`, called through `EarthquakeAPIService` in `src/services/apiService.ts`). A day missing from one measure
+is shown as no data, not as zero.
+
+The data itself is produced by a separate Airflow pipeline (repository
+[earthquake](https://github.com/SergeyKharkovshchenko/earthquake): USGS API, object storage, PostgreSQL data marts); how the
+backend reads it is described in the backend README.
+
 ## Edge caching / CDN
 
 Static build output is served from the edge, not a single origin: Vercel replicates it across
