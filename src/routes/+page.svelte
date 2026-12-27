@@ -54,6 +54,9 @@
 			<Headline isSelected={false} on:handleClick={() => goto('/movies/movies/comments')}
 				>REVIEWS BY MOVIES</Headline
 			>
+			<Headline isSelected={false} on:handleClick={() => goto('/movies/movies/posters')}
+				>POSTERS</Headline
+			>
 		</SecondaryNavigation>
 	{/if}
 
