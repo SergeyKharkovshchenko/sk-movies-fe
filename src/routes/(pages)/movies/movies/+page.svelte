@@ -13,9 +13,6 @@
 				>REVIEWS BY MOVIES</Headline
 			>
 
-			<Headline isSelected={false} on:handleClick={() => goto('/movies/movies/recommendations')}
-				>RECOMMENDATIONS</Headline
-			>
 			<Headline isSelected={false} on:handleClick={() => goto('/movies/movies/posters')}
 				>POSTERS</Headline
 			>
