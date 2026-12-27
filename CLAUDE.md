@@ -57,17 +57,16 @@ Routes use a `(pages)` layout group. The root layout (`src/routes/+layout.svelte
 Main route tree under `src/routes/(pages)/movies/`:
 
 - `movies/` — listing, comments, recommendations
-- `users/` — user management, 3rd-party auth, example (AI similarity demo)
+- `users/` — ratings by users (table + side panel with reviews and similar users), 3rd-party auth, `test-user` (a made-up user stored in Neo4j to try the similarity features)
 
 API routes live under `src/routes/api/`.
 
 ### AI/ML Features
 
-The `users/example` page demonstrates vector similarity search:
-
-- `commentsStore.handleCreateEmbeddings(userId)` — generates Pinecone embeddings via Ollama
-- `commentsStore.findMostSimilarUsers(userId)` — queries similar users by embedding similarity
-- Results surface in `similarityTable` store
+User similarity lives in the `users/manage` panel (`UserPanel.svelte`): create a profile embedding, find
+similar users and click a row to see why (`SimilarityExplanation.svelte`, backed by `GET /similar/explain`).
+The `users/test-user` page creates and deletes a made-up user (`test_user`) with ratings and reviews of the
+10 most reviewed movies, so it shows up in that panel like any other user.
 
 ### Testing
 

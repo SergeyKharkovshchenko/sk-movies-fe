@@ -716,6 +716,38 @@ export const CommentsAPIService = {
 	explainUserSimilarity
 };
 
+async function getTestUser() {
+	return await handleFetch(`${apiUrl}/test-user`, FetchMethods.GET);
+}
+
+async function getTestUserMovies() {
+	return await handleFetch(`${apiUrl}/test-user/movies`, FetchMethods.GET);
+}
+
+async function createTestUser(reviews: unknown[]) {
+	return await handleFetch(`${apiUrl}/test-user`, FetchMethods.POST, {}, { reviews });
+}
+
+async function deleteTestUser() {
+	return await handleFetch(`${apiUrl}/test-user`, FetchMethods.DELETE);
+}
+
+async function getTestUserTopUsers(movieIds: string[], limit = 10) {
+	const ids = encodeURIComponent(movieIds.join(','));
+	return await handleFetch(
+		`${apiUrl}/test-user/top-users?movieIds=${ids}&limit=${limit}`,
+		FetchMethods.GET
+	);
+}
+
+export const TestUserAPIService = {
+	getTestUser,
+	getTestUserMovies,
+	createTestUser,
+	deleteTestUser,
+	getTestUserTopUsers
+};
+
 export const moviesAPIService = {
 	getAllMovies,
 	getGenres,
