@@ -23,7 +23,7 @@ function names() {
 
 describe('DataTable', () => {
 	it('renders rows and sorts by clicking a header', async () => {
-		render(DataTable, { data, columns, getRowId: (r: Row) => r.id });
+		render(DataTable<Row>, { data, columns, getRowId: (r: Row) => r.id });
 		expect(names()).toEqual(['Beta', 'Alpha', 'Gamma']);
 		await fireEvent.click(screen.getByRole('button', { name: /name/i }));
 		expect(names()).toEqual(['Alpha', 'Beta', 'Gamma']);
@@ -33,7 +33,7 @@ describe('DataTable', () => {
 
 	it('calls onRowClick and shows the empty text', async () => {
 		const onRowClick = vi.fn();
-		const { unmount } = render(DataTable, {
+		const { unmount } = render(DataTable<Row>, {
 			data,
 			columns,
 			getRowId: (r: Row) => r.id,
@@ -42,7 +42,7 @@ describe('DataTable', () => {
 		await fireEvent.click(screen.getByText('Alpha'));
 		expect(onRowClick).toHaveBeenCalledWith(data[1]);
 		unmount();
-		render(DataTable, { data: [], columns, getRowId: (r: Row) => r.id, emptyText: 'Nothing' });
+		render(DataTable<Row>, { data: [], columns, getRowId: (r: Row) => r.id, emptyText: 'Nothing' });
 		expect(screen.getByText('Nothing')).toBeTruthy();
 	});
 });
