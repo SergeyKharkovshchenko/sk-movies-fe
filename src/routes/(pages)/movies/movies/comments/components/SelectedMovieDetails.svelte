@@ -34,7 +34,7 @@
 		</Tabs.List>
 	</div>
 
-	<div class="bg-red-300">
+	<div>
 		<Tabs.Content value="edit" class="">
 			<AboutTheMovie />
 		</Tabs.Content>
