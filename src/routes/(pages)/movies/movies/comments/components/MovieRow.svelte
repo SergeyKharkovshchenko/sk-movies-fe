@@ -1,11 +1,18 @@
 <script lang="ts">
 	import Divider from '$lib/components/Divider.svelte';
-	import { moviesStore, selectedMovie } from '$store/movies';
+	import { addedMovies, moviesStore, selectedMovie } from '$store/movies';
 	// import type { Property } from '$lib/interfaces';
 
 	type Property = any;
 
 	let { movie, minimizeTable } = $props();
+
+	// A movie added by hand (kept in this browser only) can be taken off the list again.
+	function removeAdded(event: Event) {
+		event.stopPropagation();
+		if ($selectedMovie.movieId === movie.movieId) selectedMovie.reset();
+		addedMovies.remove(movie.movieId);
+	}
 
 	// Opens the panel at once; the reviews load behind it, so a slow or failing request cannot keep it shut.
 	function handleProductRowClick(movie: Property) {
@@ -28,7 +35,20 @@
 		class="ml-7 mr-2 w-5 h-5 accent-primary-500 cursor-pointer"
 		checked={$selectedMovie.movieId === movie.movieId}
 	/>
-	<div class="">{movie.movieTitle}</div>
+	<div class="flex items-center gap-2">
+		{movie.movieTitle}
+		{#if movie.added}
+			<span
+				role="button"
+				tabindex="0"
+				class="text-zinc-400 hover:text-red-500"
+				title="Remove from the list"
+				aria-label="Remove {movie.movieTitle} from the list"
+				onclick={removeAdded}
+				onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && removeAdded(e)}>✕</span
+			>
+		{/if}
+	</div>
 	{#if !minimizeTable}
 		<div class="">{movie.movieId}</div>
 		<div class="">{[movie.genre0, movie.genre1, movie.genre2].filter(Boolean).join(', ')}</div>
