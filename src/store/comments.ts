@@ -17,6 +17,10 @@ async function handleCreateEmbeddings(userId: any) {
 	return res;
 }
 
+async function getEmbeddingStatus(userId: any) {
+	return await CommentsAPIService.getUserEmbeddingStatus(userId);
+}
+
 async function findMostSimilarUsers(userId: any) {
 	const res = await CommentsAPIService.findMostSimilarUsers(userId);
 	console.log(res);
@@ -29,5 +33,6 @@ export const similarityTable: Writable<any> = writable([]);
 export const commentsStore = {
 	getAllCommentsByUser,
 	handleCreateEmbeddings,
+	getEmbeddingStatus,
 	findMostSimilarUsers
 };
