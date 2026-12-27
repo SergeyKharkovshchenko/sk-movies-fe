@@ -6,6 +6,7 @@
 		comparisonRows,
 		formatPercent,
 		overlapSummary,
+		ratingMatchSummary,
 		type ComparisonRow,
 		type SimilarityExplanation
 	} from '$lib/utils/similarity';
@@ -92,6 +93,18 @@
 				</li>
 			</ol>
 		</div>
+
+		{@const ratingSummary = ratingMatchSummary(data)}
+		{#if ratingSummary}
+			<div>
+				<h4 class="mb-1 text-sm font-semibold">Rating match</h4>
+				<p class="text-sm text-zinc-700">
+					{ratingSummary}
+					It is calculated directly from the ratings, without the embedding: 100% minus the average rating
+					gap divided by 9, the biggest possible gap.
+				</p>
+			</div>
+		{/if}
 
 		{#if data.sharedGenres.length}
 			<div>

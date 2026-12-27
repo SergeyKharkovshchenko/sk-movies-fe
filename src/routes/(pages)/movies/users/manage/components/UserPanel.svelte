@@ -3,6 +3,7 @@
 	import type { DataTableColumn } from '$components/dataTableFeatures';
 	import { comments, commentsStore } from '$store/comments';
 	import { Tabs, Tooltip } from 'bits-ui';
+	import { topByEmbedding, topByRatingMatch, type SimilarUser } from '$lib/utils/similarity';
 	import SimilarityExplanation from './SimilarityExplanation.svelte';
 
 	type Review = {
@@ -14,7 +15,6 @@
 		reviewSummary: string;
 		reviewText: string;
 	};
-	type SimilarUser = { userId: string; similarity: number; rank: number };
 
 	let {
 		userId,
@@ -34,10 +34,16 @@
 		{ accessorKey: 'reviewDate', header: 'Date', sortFn: 'text' },
 		{ id: 'review', header: 'Review', accessorFn: (row) => row.reviewSummary, enableSorting: false }
 	];
-	const similarColumns: DataTableColumn<SimilarUser>[] = [
+	const embeddingColumns: DataTableColumn<SimilarUser>[] = [
 		{ accessorKey: 'rank', header: '#', sortFn: 'basic' },
 		{ accessorKey: 'userId', header: 'User', sortFn: 'text' },
-		{ accessorKey: 'similarity', header: 'Similarity', sortFn: 'basic' }
+		{ accessorKey: 'similarity', header: 'Embedding similarity', sortFn: 'basic' }
+	];
+	const ratingColumns: DataTableColumn<SimilarUser>[] = [
+		{ accessorKey: 'rank', header: '#', sortFn: 'basic' },
+		{ accessorKey: 'userId', header: 'User', sortFn: 'text' },
+		{ accessorKey: 'ratingMatch', header: 'Rating match', sortFn: 'basic', sortUndefined: 'last' },
+		{ accessorKey: 'sharedMovieCount', header: 'Shared movies', sortFn: 'basic' }
 	];
 
 	let tab = $state('reviews');
@@ -50,7 +56,13 @@
 	let similar = $state<SimilarUser[] | null>(null);
 	let explainedUserId = $state<string | null>(null);
 
+	// Users with an embedding are fetched together (the backend adds the rating match to each), then the
+	// two tables each show their own top 3.
 	const SIMILAR_USERS_SHOWN = 3;
+	const SIMILAR_CANDIDATES = 50;
+
+	const byEmbedding = $derived(topByEmbedding(similar ?? [], SIMILAR_USERS_SHOWN));
+	const byRating = $derived(topByRatingMatch(similar ?? [], SIMILAR_USERS_SHOWN));
 
 	const reviews = $derived<Review[]>(Array.isArray($comments[userId]) ? $comments[userId] : []);
 
@@ -107,7 +119,7 @@
 		const id = userId;
 		searching = true;
 		message = '';
-		const res = await commentsStore.findMostSimilarUsers(id, SIMILAR_USERS_SHOWN);
+		const res = await commentsStore.findMostSimilarUsers(id, SIMILAR_CANDIDATES);
 		if (id !== userId) return;
 		const rows = Array.isArray(res) ? res.filter((r) => r?.userId && r?.similarity != null) : [];
 		const failure = Array.isArray(res) ? res.find((r) => r?.error) : undefined;
@@ -210,7 +222,7 @@
 						<Tooltip.Portal>
 							<Tooltip.Content sideOffset={8} class={tip}>
 								{hasEmbedding
-									? 'Ranks other users by cosine similarity of their embeddings.'
+									? 'Ranks other users by cosine similarity of their embeddings; the rating match compares the ratings directly.'
 									: 'Create this user’s embedding first.'}
 							</Tooltip.Content>
 						</Tooltip.Portal>
@@ -223,26 +235,20 @@
 			{/if}
 
 			{#if similar?.length}
-				<DataTable
-					data={similar}
-					columns={similarColumns}
-					getRowId={(row) => row.userId}
-					customColumns={['similarity']}
-					onRowClick={(row) =>
-						(explainedUserId = explainedUserId === row.userId ? null : row.userId)}
-					selectedRowId={explainedUserId}
-					ariaLabel="Users similar to {userId}"
-				>
-					{#snippet cell({ value })}
-						{@const pct = (Number(value) * 100).toFixed(1)}
-						<div class="flex items-center gap-2">
-							<div class="h-2 max-w-32 flex-1 overflow-hidden rounded-full bg-zinc-100">
-								<div class="h-full rounded-full bg-blue-500" style="width: {pct}%"></div>
-							</div>
-							<span class="tabular-nums text-zinc-600">{pct}%</span>
-						</div>
-					{/snippet}
-				</DataTable>
+				<div class="grid gap-6 lg:grid-cols-2">
+					<div class="flex flex-col gap-1">
+						<h4 class="text-sm font-semibold">Most similar by embedding</h4>
+						{@render similarTable(
+							byEmbedding,
+							embeddingColumns,
+							'Users similar to ' + userId + ' by embedding'
+						)}
+					</div>
+					<div class="flex flex-col gap-1">
+						<h4 class="text-sm font-semibold">Closest by ratings</h4>
+						{@render similarTable(byRating, ratingColumns, 'Users rating like ' + userId)}
+					</div>
+				</div>
 				{#if explainedUserId}
 					{#key explainedUserId}
 						<SimilarityExplanation
@@ -258,3 +264,40 @@
 		</Tabs.Content>
 	</Tabs.Root>
 </section>
+
+{#snippet similarTable(rows: SimilarUser[], columns: DataTableColumn<SimilarUser>[], label: string)}
+	<DataTable
+		data={rows}
+		{columns}
+		getRowId={(row) => row.userId}
+		customColumns={['similarity', 'ratingMatch']}
+		onRowClick={(row) => (explainedUserId = explainedUserId === row.userId ? null : row.userId)}
+		selectedRowId={explainedUserId}
+		ariaLabel={label}
+		emptyText="No users to compare."
+	>
+		{#snippet cell({ columnId, value, row })}
+			{#if value === undefined || value === null}
+				<span class="text-zinc-400">–</span>
+			{:else}
+				{@const pct = (Number(value) * 100).toFixed(1)}
+				<div
+					class="flex items-center gap-2"
+					title={columnId === 'ratingMatch'
+						? `Ratings differ by ${row.avgRatingGap?.toFixed(1)} points on average over ${row.sharedMovieCount} shared movies`
+						: undefined}
+				>
+					<div class="h-2 max-w-32 flex-1 overflow-hidden rounded-full bg-zinc-100">
+						<div
+							class="h-full rounded-full {columnId === 'ratingMatch'
+								? 'bg-green-600'
+								: 'bg-blue-500'}"
+							style="width: {pct}%"
+						></div>
+					</div>
+					<span class="tabular-nums text-zinc-600">{pct}%</span>
+				</div>
+			{/if}
+		{/snippet}
+	</DataTable>
+{/snippet}
