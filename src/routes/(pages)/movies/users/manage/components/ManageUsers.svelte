@@ -26,7 +26,7 @@
 </script>
 
 <div class="grid gap-4 p-4 {selected ? 'grid-cols-[260px_1fr]' : 'grid-cols-1'}">
-	<div class="min-w-0 {selected ? '' : 'max-w-xl'}">
+	<div class="min-w-0">
 		<DataTable
 			data={rows}
 			{columns}
