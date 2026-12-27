@@ -1,11 +1,26 @@
 <script lang="ts">
 	import Button from '$components/Button.svelte';
+	import DataTable from '$components/DataTable.svelte';
+	import type { DataTableColumn } from '$components/dataTableFeatures';
 	import { filteredMovies, moviesStore } from '$store/movies';
 	import { onMount } from 'svelte';
 
 	type PosterState = { loading: boolean; data: string | null };
 	type SimilarityResult = { movieId: string; similarity: number; movieTitle: string };
 	type PosterMovie = { movieId: string; movieTitle: string };
+
+	const similarityColumns: DataTableColumn<SimilarityResult>[] = [
+		{ id: 'rank', header: '#', accessorFn: (_row, index) => index + 1, enableSorting: false },
+		{ id: 'poster', header: 'Poster', accessorFn: (row) => row.movieId, enableSorting: false },
+		{
+			id: 'movie',
+			header: 'Movie',
+			accessorFn: (row) => row.movieTitle || getMovieTitle(row.movieId),
+			sortFn: 'text'
+		},
+		{ accessorKey: 'movieId', header: 'Movie ID', sortFn: 'text' },
+		{ accessorKey: 'similarity', header: 'Similarity', sortFn: 'basic' }
+	];
 
 	let posterMap = $state<Record<string, PosterState>>({});
 	let selectedMovieId = $state<string | null>(null);
@@ -87,8 +102,11 @@
 		loadingSimilarity = true;
 		similarityResults = [];
 		const res = await moviesStore.getPosterSimilarity(selectedMovieId);
-		similarityResults = res ?? [];
+		similarityResults = Array.isArray(res) ? res : [];
 		loadingSimilarity = false;
+		for (const result of similarityResults) {
+			if (!posterMap[result.movieId]) loadPoster(result.movieId);
+		}
 	}
 
 	function toggleSelect(movieId: string) {
@@ -193,40 +211,44 @@
 	{:else if similarityResults.length > 0}
 		<div>
 			<h3 class="text-lg font-semibold mb-3">Similar Posters</h3>
-			<table class="w-full text-sm border border-zinc-200 rounded-md overflow-hidden">
-				<thead class="bg-zinc-50 text-zinc-700 font-semibold">
-					<tr>
-						<th class="text-left px-4 py-2 border-b border-zinc-200">#</th>
-						<th class="text-left px-4 py-2 border-b border-zinc-200">Movie</th>
-						<th class="text-left px-4 py-2 border-b border-zinc-200">Movie ID</th>
-						<th class="text-left px-4 py-2 border-b border-zinc-200">Similarity</th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each similarityResults as result, i (result.movieId)}
-						<tr class="border-b border-zinc-100 last:border-0 hover:bg-zinc-50">
-							<td class="px-4 py-2 text-zinc-400">{i + 1}</td>
-							<td class="px-4 py-2 font-medium"
-								>{result.movieTitle || getMovieTitle(result.movieId)}</td
-							>
-							<td class="px-4 py-2 text-zinc-500">{result.movieId}</td>
-							<td class="px-4 py-2">
-								<div class="flex items-center gap-2">
-									<div class="flex-1 h-2 bg-zinc-100 rounded-full overflow-hidden max-w-32">
-										<div
-											class="h-full bg-blue-500 rounded-full"
-											style="width: {(result.similarity * 100).toFixed(1)}%"
-										></div>
-									</div>
-									<span class="text-zinc-600 tabular-nums"
-										>{(result.similarity * 100).toFixed(1)}%</span
-									>
-								</div>
-							</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
+			<DataTable
+				data={similarityResults}
+				columns={similarityColumns}
+				getRowId={(row) => row.movieId}
+				customColumns={['rank', 'poster', 'similarity']}
+				ariaLabel="Similar posters"
+			>
+				{#snippet cell({ columnId, value, row, index })}
+					{#if columnId === 'rank'}
+						<span class="text-zinc-400">{index + 1}</span>
+					{:else if columnId === 'poster'}
+						{@const poster = posterMap[row.movieId]}
+						<div
+							class="flex h-16 w-11 items-center justify-center overflow-hidden rounded border border-zinc-200 bg-zinc-100"
+						>
+							{#if poster?.data}
+								<img
+									src="data:image/jpeg;base64,{poster.data}"
+									alt="Poster for {row.movieTitle || getMovieTitle(row.movieId)}"
+									class="h-full w-full object-cover"
+								/>
+							{:else if poster?.loading}
+								<i class="fa-solid fa-spinner animate-spin text-zinc-400"></i>
+							{:else}
+								<i class="fa-solid fa-image text-zinc-300"></i>
+							{/if}
+						</div>
+					{:else if columnId === 'similarity'}
+						{@const pct = (Number(value) * 100).toFixed(1)}
+						<div class="flex items-center gap-2">
+							<div class="h-2 max-w-32 flex-1 overflow-hidden rounded-full bg-zinc-100">
+								<div class="h-full rounded-full bg-blue-500" style="width: {pct}%"></div>
+							</div>
+							<span class="tabular-nums text-zinc-600">{pct}%</span>
+						</div>
+					{/if}
+				{/snippet}
+			</DataTable>
 		</div>
 	{/if}
 </div>

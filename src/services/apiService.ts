@@ -605,6 +605,10 @@ async function handleCreateEmbeddings(userId: any) {
 	return await handleFetch(`${apiUrl}/createRatingsEmbedding3?userId=${userId}`, FetchMethods.POST);
 }
 
+async function getUserEmbeddingStatus(userId: any) {
+	return await handleFetch(`${apiUrl}/users/${userId}/embedding-status`, FetchMethods.GET);
+}
+
 async function findMostSimilarUsers(userId: any) {
 	console.log('find most similar users', userId);
 	return await handleFetch(`${apiUrl}/similar?userId=${userId}`, FetchMethods.GET);
@@ -695,6 +699,7 @@ export const UsersAPIService = {
 export const CommentsAPIService = {
 	getAllCommentsByUser,
 	handleCreateEmbeddings,
+	getUserEmbeddingStatus,
 	findMostSimilarUsers
 };
 
