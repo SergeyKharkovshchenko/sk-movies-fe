@@ -15,8 +15,8 @@
 			<Headline isSelected={false} on:handleClick={() => goto('/movies/users/thirdparty')}
 				>3rd PARTY AUTH</Headline
 			>
-			<Headline isSelected={true} on:handleClick={() => goto('/movies/users/example')}
-				>EXAMPLE</Headline
+			<Headline isSelected={true} on:handleClick={() => goto('/movies/users/test-user')}
+				>TEST_USER</Headline
 			>
 		</SecondaryNavigation>
 	{/if}

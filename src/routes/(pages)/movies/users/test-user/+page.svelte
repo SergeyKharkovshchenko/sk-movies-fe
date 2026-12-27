@@ -3,7 +3,7 @@
 	import { treeviewSidebarVisible } from '$store/store';
 	import Headline from '$lib/components/Headline.svelte';
 	import { goto } from '$lib/utils/navigate';
-	import Example from './components/Example.svelte';
+	import TestUser from './components/TestUser.svelte';
 </script>
 
 <div class="grid {$treeviewSidebarVisible ? 'grid-cols-[280px_1fr]' : ''}">
@@ -15,13 +15,13 @@
 			<Headline isSelected={false} on:handleClick={() => goto('/movies/users/thirdparty')}
 				>3rd PARTY AUTH</Headline
 			>
-			<Headline isSelected={false} on:handleClick={() => goto('/movies/users/example')}
-				>EXAMPLE</Headline
+			<Headline isSelected={true} on:handleClick={() => goto('/movies/users/test-user')}
+				>TEST_USER</Headline
 			>
 		</SecondaryNavigation>
 	{/if}
 
 	<div class="">
-		<Example />
+		<TestUser />
 	</div>
 </div>

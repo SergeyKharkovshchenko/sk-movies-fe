@@ -16,7 +16,7 @@
 	}
 </script>
 
-<Headline isSelected={false}>EXAMPLE</Headline>
+<Headline isSelected={false}>TEST_USER</Headline>
 
 <div class="grid grid-cols-2">
 	<!-- Enhanced layout with user info and buttons -->
