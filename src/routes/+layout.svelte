@@ -21,6 +21,10 @@
 		// only checking the base pathname i.e. 'products', 'movies' or 'comments'
 		const extractedBasePath = urlPathArray[1];
 
+		// Pages without a theme of their own (knowledge, performance, earthquakes, about, ...) use the movies
+		// theme, so they look the same after a reload as after a click from the movies pages.
+		$currentThemeStore = 'movies';
+
 		if (moviesThemeBasePaths.includes(extractedBasePath)) {
 			$currentThemeStore = 'movies';
 		}
