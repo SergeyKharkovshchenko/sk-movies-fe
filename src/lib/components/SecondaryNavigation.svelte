@@ -11,6 +11,9 @@
 			}}
 			class="absolute top-2 right-2 fa-solid fa-angle-left pl-60"
 		/>
-		<slot />
+		<!-- Scrolls when the window is short (e.g. DevTools open) so no entry is cut off. -->
+		<div class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto *:shrink-0">
+			<slot />
+		</div>
 	</div>
 </div>
