@@ -7,8 +7,13 @@ import { mockTemplates, mockTemplate, mockStructures } from '$lib/assets/mockDat
 // import { mockCategories } from 'store/mocked/mockCategories';
 import type { UploadDTO } from '$lib/interfaces/google-client/ListFilesDTO';
 
-async function getAllMovies() {
-	return await handleFetch(`${apiUrl}/getAllMovies`, FetchMethods.GET);
+async function getGenres() {
+	return await handleFetch(`${apiUrl}/movies/genres`, FetchMethods.GET);
+}
+
+async function getAllMovies(genre?: string) {
+	const query = genre && genre !== 'all' ? `?genre=${encodeURIComponent(genre)}` : '';
+	return await handleFetch(`${apiUrl}/getAllMovies${query}`, FetchMethods.GET);
 }
 
 async function runPagespeed(url: string, strategy: 'mobile' | 'desktop') {
@@ -705,6 +710,7 @@ export const CommentsAPIService = {
 
 export const moviesAPIService = {
 	getAllMovies,
+	getGenres,
 	getmoviesByActor,
 	getCommentsByMovieId,
 	addCommentsByMovieId,

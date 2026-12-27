@@ -11,7 +11,7 @@
 	{#if $treeviewSidebarVisible}
 		<SecondaryNavigation>
 			<Headline isSelected={true} on:handleClick={() => goto('/movies/movies/comments/manage')}
-				>COMMENTS</Headline
+				>REVIEWS BY MOVIES</Headline
 			>
 
 			<HeadlineSecondary

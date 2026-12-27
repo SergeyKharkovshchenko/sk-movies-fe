@@ -4,8 +4,19 @@ import { moviesAPIService } from '$services/apiService';
 export const movies: Writable<any> = writable([]);
 export const comments: Writable<any> = writable({});
 
-async function getAllMovies() {
-	movies.set(await moviesAPIService.getAllMovies());
+async function getGenres(): Promise<{ genre: string; movies: number }[]> {
+	const result = await moviesAPIService.getGenres();
+	return Array.isArray(result) ? result : [];
+}
+
+let moviesRequest = 0;
+
+/** Loads movies, optionally only those of one genre (filtered by the backend). */
+async function getAllMovies(genre?: string) {
+	const request = ++moviesRequest;
+	const result = await moviesAPIService.getAllMovies(genre);
+	// Ignore an answer that arrives after a newer request was made (fast genre switching).
+	if (request === moviesRequest) movies.set(Array.isArray(result) ? result : []);
 }
 
 async function getmoviesByActor(actor: any) {
@@ -98,6 +109,7 @@ export const listedMovies = derived([movies, addedMovies], ([$movies, $added]) =
 
 export const moviesStore = {
 	getAllMovies,
+	getGenres,
 	getmoviesByActor,
 	getCommentsByMovieId,
 	addCommentsByMovieId,
