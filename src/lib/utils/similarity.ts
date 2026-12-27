@@ -1,8 +1,13 @@
-export type ProfileMovie = {
+export type SharedMovie = {
 	movieId: string;
 	movieTitle: string;
-	rating: number | null;
-	genres: string[];
+	rating: number;
+	otherRating: number;
+	/** What each user wrote about the movie (the review summary). */
+	summary: string;
+	otherSummary: string;
+	/** Cosine similarity of the two review vectors for this movie. */
+	similarity: number;
 };
 
 export type SimilarityExplanation = {
@@ -10,75 +15,28 @@ export type SimilarityExplanation = {
 	otherUserId: string;
 	similarity: number;
 	dimensions: number;
-	movies: ProfileMovie[];
-	otherMovies: ProfileMovie[];
-	sharedMovies: { movieId: string; movieTitle: string; rating: number; otherRating: number }[];
-	sharedGenres: { genre: string; count: number; otherCount: number }[];
+	sharedMovies: SharedMovie[];
 	/** Direct rating comparison on all movies both users reviewed; absent in answers cached by an older backend. */
 	sharedMovieCount?: number;
 	avgRatingGap?: number;
 	ratingMatch?: number;
 };
 
-export type ComparisonRow = {
-	movieId: string;
-	movieTitle: string;
-	genres: string;
-	rating: number | null;
-	otherRating: number | null;
-	both: boolean;
-};
-
-/** One row per movie either profile was built from; movies in both profiles come first. */
-export function comparisonRows(explanation: SimilarityExplanation): ComparisonRow[] {
-	const rows = new Map<string, ComparisonRow>();
-	for (const movie of explanation.movies) {
-		rows.set(movie.movieId, {
-			movieId: movie.movieId,
-			movieTitle: movie.movieTitle,
-			genres: movie.genres.join(', '),
-			rating: movie.rating,
-			otherRating: null,
-			both: false
-		});
-	}
-	for (const movie of explanation.otherMovies) {
-		const existing = rows.get(movie.movieId);
-		if (existing) {
-			existing.otherRating = movie.rating;
-			existing.both = true;
-		} else {
-			rows.set(movie.movieId, {
-				movieId: movie.movieId,
-				movieTitle: movie.movieTitle,
-				genres: movie.genres.join(', '),
-				rating: null,
-				otherRating: movie.rating,
-				both: false
-			});
-		}
-	}
-	return [...rows.values()].sort(
-		(a, b) => Number(b.both) - Number(a.both) || a.movieTitle.localeCompare(b.movieTitle)
-	);
-}
-
 export function formatPercent(similarity: number): string {
 	return `${(similarity * 100).toFixed(1)}%`;
 }
 
-/** One sentence on what the two users have in common, for the explanation panel. */
+/** One sentence on how alike the two users' reviews are, naming the closest and the most different movie. */
 export function overlapSummary(explanation: SimilarityExplanation): string {
-	const movies = explanation.sharedMovies.length;
-	const genres = explanation.sharedGenres.map((g) => g.genre);
-	if (!movies && !genres.length) {
-		return 'They share no movies and no genres; the match comes from how the movie titles and ratings read to the embedding model.';
+	const movies = [...explanation.sharedMovies].sort((a, b) => b.similarity - a.similarity);
+	if (!movies.length) return 'They reviewed no movie in common, so there is nothing to compare.';
+	const count = `They both reviewed ${movies.length} ${movies.length === 1 ? 'movie' : 'movies'}`;
+	if (movies.length === 1) {
+		return `${count}; their reviews are ${formatPercent(movies[0].similarity)} alike.`;
 	}
-	const moviePart = movies
-		? `They both reviewed ${movies} of the same ${movies === 1 ? 'movie' : 'movies'}`
-		: 'They share no movies, so the match comes from similar kinds of movies, not the same ones';
-	const genrePart = genres.length ? ` and share the genres ${genres.join(', ')}.` : '.';
-	return moviePart + genrePart;
+	const closest = movies[0];
+	const furthest = movies[movies.length - 1];
+	return `${count}. Their reviews agree most on ${closest.movieTitle} (${formatPercent(closest.similarity)}) and least on ${furthest.movieTitle} (${formatPercent(furthest.similarity)}).`;
 }
 
 /**

@@ -6,6 +6,8 @@
 	import {
 		draftsProblem,
 		ratingsByUser,
+		summariesByUser,
+		visibleSummaryUsers,
 		submittedReviews,
 		type Draft,
 		type TopMovie,
@@ -15,6 +17,7 @@
 
 	const TEST_USER_ID = 'test_user';
 	const USER_COLUMN = 'user:';
+	const SUMMARY_COLUMN = 'summary:';
 
 	let movies = $state<TopMovie[]>([]);
 	let drafts = $state<Record<string, Draft>>({});
@@ -26,12 +29,17 @@
 
 	let showReviews = $state(false);
 	let showUsers = $state(false);
+	let showSummaries = $state(false);
+	// Users whose summary column was switched off, one by one.
+	let hiddenSummaryUsers = $state<string[]>([]);
 	let topUsers = $state<TopUser[] | null>(null);
 	let loadingUsers = $state(false);
 
 	const reviews = $derived(submittedReviews(movies, drafts));
 	const hasRatings = $derived(reviews.length > 0);
 	const userRatings = $derived(ratingsByUser(topUsers ?? []));
+	const userSummaries = $derived(summariesByUser(topUsers ?? []));
+	const summaryUsers = $derived(visibleSummaryUsers(topUsers ?? [], new Set(hiddenSummaryUsers)));
 
 	// The table has one row per movie. The review fields and one column per top user can be switched on.
 	const columns = $derived.by<DataTableColumn<TopMovie>[]>(() => {
@@ -57,6 +65,17 @@
 				});
 			}
 		}
+		if (showSummaries) {
+			for (const user of summaryUsers) {
+				list.push({
+					id: SUMMARY_COLUMN + user.userId,
+					header: `${user.userId} wrote`,
+					accessorFn: (row) => userSummaries[user.userId]?.[row.movieId],
+					sortFn: 'text',
+					sortUndefined: 'last'
+				});
+			}
+		}
 		if (showReviews) {
 			list.push({
 				id: 'review',
@@ -70,8 +89,20 @@
 	const customColumns = $derived(
 		columns
 			.map((c) => c.id as string)
-			.filter((id) => id === 'rating' || id === 'review' || id?.startsWith(USER_COLUMN))
+			.filter(
+				(id) =>
+					id === 'rating' ||
+					id === 'review' ||
+					id?.startsWith(USER_COLUMN) ||
+					id?.startsWith(SUMMARY_COLUMN)
+			)
 	);
+
+	function toggleSummaryUser(userId: string) {
+		hiddenSummaryUsers = hiddenSummaryUsers.includes(userId)
+			? hiddenSummaryUsers.filter((id) => id !== userId)
+			: [...hiddenSummaryUsers, userId];
+	}
 
 	function say(text: string, isError = false) {
 		message = text;
@@ -126,6 +157,7 @@
 		if (failure(res) || !Array.isArray(res)) {
 			say(`Could not load the other users: ${failure(res) ?? 'unexpected answer'}`, true);
 			showUsers = false;
+			showSummaries = false;
 		} else {
 			topUsers = res;
 		}
@@ -133,7 +165,7 @@
 	}
 
 	$effect(() => {
-		if (showUsers) loadTopUsers();
+		if (showUsers || showSummaries) loadTopUsers();
 	});
 
 	async function addUser() {
@@ -181,8 +213,8 @@
 	<p class="max-w-3xl text-sm text-zinc-600">
 		A made-up user for trying the similarity features. Rate some of the 10 most reviewed movies, add
 		the user to Neo4j, and they appear under RATINGS BY USERS like any imported user: you can read
-		their reviews, create an embedding and look for similar users. Deleting removes the user, their
-		reviews and their embedding again.
+		their reviews, create an embedding and look for similar users. Deleting removes the user and
+		their reviews again.
 	</p>
 
 	<div class="flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -211,10 +243,36 @@
 		</label>
 		<label class="flex cursor-pointer items-center gap-2 text-sm">
 			<Toogle bind:checked={showUsers} />
-			Other users' ratings (top 10)
+			Other users' ratings
+			{#if loadingUsers}<i class="fa-solid fa-spinner animate-spin text-zinc-400"></i>{/if}
+		</label>
+		<label class="flex cursor-pointer items-center gap-2 text-sm">
+			<Toogle bind:checked={showSummaries} />
+			Other users' review summaries
 			{#if loadingUsers}<i class="fa-solid fa-spinner animate-spin text-zinc-400"></i>{/if}
 		</label>
 	</div>
+	{#if showSummaries && topUsers?.length}
+		<div
+			class="flex flex-wrap items-center gap-2 text-sm"
+			role="group"
+			aria-label="Summary columns"
+		>
+			<span class="text-zinc-500">Columns:</span>
+			{#each topUsers as user (user.userId)}
+				{@const on = !hiddenSummaryUsers.includes(user.userId)}
+				<button
+					type="button"
+					class="rounded-full border px-3 py-1 {on
+						? 'border-primary-950 bg-primary-950 text-white'
+						: 'border-zinc-300 text-zinc-500 hover:bg-zinc-100'}"
+					aria-pressed={on}
+					title={on ? 'Hide this column' : 'Show this column'}
+					onclick={() => toggleSummaryUser(user.userId)}>{user.userId}</button
+				>
+			{/each}
+		</div>
+	{/if}
 	{#if !hasRatings && !loading}
 		<p class="text-sm text-zinc-500">Rate at least one movie to be able to add the user.</p>
 	{/if}
@@ -271,6 +329,8 @@
 							bind:value={drafts[row.movieId].text}
 						></textarea>
 					</div>
+				{:else if columnId.startsWith(SUMMARY_COLUMN)}
+					<span class="block min-w-48 max-w-72 text-zinc-700">{value ?? '–'}</span>
 				{:else}
 					<span class="tabular-nums">{value ?? '–'}</span>
 				{/if}
