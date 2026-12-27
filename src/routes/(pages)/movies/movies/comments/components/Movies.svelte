@@ -54,7 +54,7 @@
 				<div
 					class="h-10 grid {minimizeTable
 						? 'grid-cols-[60px_300px]'
-						: 'grid-cols-[60px_repeat(5,_minmax(10%,_300px))]'}
+						: 'grid-cols-[60px_1.5fr_0.8fr_1.3fr_0.6fr_0.7fr_1.1fr_2.2fr]'}
             justify-items-start items-center text-primary-900 text-sm font-semibold bg-zinc-50"
 				>
 					<div class=""></div>
@@ -64,6 +64,8 @@
 						<div class="">Genres</div>
 						<div class="">Avg rating</div>
 						<div class="">Duration</div>
+						<div class="">Directors</div>
+						<div class="">Actors</div>
 					{/if}
 				</div>
 				<Divider class="bg-primary-900" />
