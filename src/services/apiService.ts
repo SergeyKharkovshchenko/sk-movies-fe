@@ -614,9 +614,16 @@ async function getUserEmbeddingStatus(userId: any) {
 	return await handleFetch(`${apiUrl}/users/${userId}/embedding-status`, FetchMethods.GET);
 }
 
-async function findMostSimilarUsers(userId: any) {
-	console.log('find most similar users', userId);
-	return await handleFetch(`${apiUrl}/similar?userId=${userId}`, FetchMethods.GET);
+async function findMostSimilarUsers(userId: any, limit?: number) {
+	const query = limit ? `&limit=${limit}` : '';
+	return await handleFetch(`${apiUrl}/similar?userId=${userId}${query}`, FetchMethods.GET);
+}
+
+async function explainUserSimilarity(userId: string, otherUserId: string) {
+	return await handleFetch(
+		`${apiUrl}/similar/explain?userId=${encodeURIComponent(userId)}&otherUserId=${encodeURIComponent(otherUserId)}`,
+		FetchMethods.GET
+	);
 }
 
 async function getmoviesByActor(actor: any) {
@@ -705,7 +712,8 @@ export const CommentsAPIService = {
 	getAllCommentsByUser,
 	handleCreateEmbeddings,
 	getUserEmbeddingStatus,
-	findMostSimilarUsers
+	findMostSimilarUsers,
+	explainUserSimilarity
 };
 
 export const moviesAPIService = {

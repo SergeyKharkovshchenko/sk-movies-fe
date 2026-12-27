@@ -3,6 +3,7 @@
 	import type { DataTableColumn } from '$components/dataTableFeatures';
 	import { comments, commentsStore } from '$store/comments';
 	import { Tabs, Tooltip } from 'bits-ui';
+	import SimilarityExplanation from './SimilarityExplanation.svelte';
 
 	type Review = {
 		id?: string;
@@ -47,6 +48,9 @@
 	let searching = $state(false);
 	let message = $state('');
 	let similar = $state<SimilarUser[] | null>(null);
+	let explainedUserId = $state<string | null>(null);
+
+	const SIMILAR_USERS_SHOWN = 3;
 
 	const reviews = $derived<Review[]>(Array.isArray($comments[userId]) ? $comments[userId] : []);
 
@@ -54,6 +58,7 @@
 		const id = userId;
 		tab = 'reviews';
 		similar = null;
+		explainedUserId = null;
 		message = '';
 		hasEmbedding = null;
 		creating = false;
@@ -102,11 +107,12 @@
 		const id = userId;
 		searching = true;
 		message = '';
-		const res = await commentsStore.findMostSimilarUsers(id);
+		const res = await commentsStore.findMostSimilarUsers(id, SIMILAR_USERS_SHOWN);
 		if (id !== userId) return;
 		const rows = Array.isArray(res) ? res.filter((r) => r?.userId && r?.similarity != null) : [];
 		const failure = Array.isArray(res) ? res.find((r) => r?.error) : undefined;
 		similar = rows;
+		explainedUserId = null;
 		if (failure) message = `Search failed: ${failure.error}`;
 		else if (!rows.length) message = 'No other user has an embedding yet, so nothing to compare.';
 		searching = false;
@@ -222,7 +228,9 @@
 					columns={similarColumns}
 					getRowId={(row) => row.userId}
 					customColumns={['similarity']}
-					onRowClick={(row) => onSelectUser(row.userId)}
+					onRowClick={(row) =>
+						(explainedUserId = explainedUserId === row.userId ? null : row.userId)}
+					selectedRowId={explainedUserId}
 					ariaLabel="Users similar to {userId}"
 				>
 					{#snippet cell({ value })}
@@ -235,6 +243,17 @@
 						</div>
 					{/snippet}
 				</DataTable>
+				{#if explainedUserId}
+					{#key explainedUserId}
+						<SimilarityExplanation
+							{userId}
+							otherUserId={explainedUserId}
+							onOpenUser={onSelectUser}
+						/>
+					{/key}
+				{:else}
+					<p class="text-sm text-zinc-500">Click a row to see why this user is similar.</p>
+				{/if}
 			{/if}
 		</Tabs.Content>
 	</Tabs.Root>

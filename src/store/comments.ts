@@ -21,8 +21,12 @@ async function getEmbeddingStatus(userId: any) {
 	return await CommentsAPIService.getUserEmbeddingStatus(userId);
 }
 
-async function findMostSimilarUsers(userId: any) {
-	const res = await CommentsAPIService.findMostSimilarUsers(userId);
+async function explainSimilarity(userId: string, otherUserId: string) {
+	return await CommentsAPIService.explainUserSimilarity(userId, otherUserId);
+}
+
+async function findMostSimilarUsers(userId: any, limit?: number) {
+	const res = await CommentsAPIService.findMostSimilarUsers(userId, limit);
 	console.log(res);
 	similarityTable.set(res);
 	return res;
@@ -34,5 +38,6 @@ export const commentsStore = {
 	getAllCommentsByUser,
 	handleCreateEmbeddings,
 	getEmbeddingStatus,
+	explainSimilarity,
 	findMostSimilarUsers
 };
