@@ -16,9 +16,9 @@
 
 <button
 	data-cy="products-articles-list"
-	class="group hover:bg-primary-100 h-10 grid {minimizeTable
+	class="group hover:bg-primary-100 min-h-10 py-1 grid {minimizeTable
 		? 'grid-cols-[100px_200px]'
-		: 'grid-cols-[60px_repeat(5,_minmax(10%,_300px))]'}
+		: 'grid-cols-[60px_1.5fr_0.8fr_1.3fr_0.6fr_0.7fr_1.1fr_2.2fr]'}
              justify-items-start items-center text-primary-900 text-sm cursor-pointer w-full"
 	class:bg-primary-100={$selectedMovie.movieId === movie.movieId ? 'bg-primary-100' : ''}
 	onclick={() => handleProductRowClick(movie)}
@@ -36,6 +36,8 @@
 			{movie.averageRating == null ? '' : Number(movie.averageRating).toFixed(1)}
 		</div>
 		<div class="">{movie.duration ?? ''}</div>
+		<div class="pr-2 text-left">{(movie.directors ?? []).join(', ')}</div>
+		<div class="pr-2 text-left">{(movie.actors ?? []).join(', ')}</div>
 	{/if}
 </button>
-<Divider class="col-span-6" />
+<Divider class="col-span-8" />
