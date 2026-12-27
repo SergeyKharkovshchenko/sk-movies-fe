@@ -1,6 +1,3 @@
-https://github.com/neo4j-graph-examples/recommendations
-https://github.com/iftahro/Neo4NBA/tree/master
-
 ## Edge caching / CDN
 
 Static build output is served from the edge, not a single origin: Vercel replicates it across
