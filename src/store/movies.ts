@@ -26,9 +26,10 @@ async function getmoviesByActor(actor: any) {
 async function getCommentsByMovieId(id: any) {
 	const commentsById = await moviesAPIService.getCommentsByMovieId(id);
 
+	// null marks a failed load, so the panel can say so instead of showing "no reviews".
 	comments.update((comments) => ({
 		...comments,
-		[id]: commentsById
+		[id]: Array.isArray(commentsById) ? commentsById : null
 	}));
 }
 

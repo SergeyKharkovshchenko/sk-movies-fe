@@ -23,7 +23,9 @@
 		await moviesStore.embedPoster($selectedMovie.movieId);
 		poster = await moviesStore.getPoster($selectedMovie.movieId);
 	}
-	const reviews = $derived<any[]>($comments[$selectedMovie.movieId] ?? []);
+	// undefined: still loading, null: the request failed, otherwise the reviews.
+	const loaded = $derived<any[] | null | undefined>($comments[$selectedMovie.movieId]);
+	const reviews = $derived<any[]>(loaded ?? []);
 </script>
 
 <div class="flex gap-6 p-4">
@@ -58,7 +60,15 @@
 				{/if}
 			</article>
 		{:else}
-			<p class="text-zinc-500">No reviews for this movie yet.</p>
+			{#if loaded === undefined}
+				<p class="text-zinc-500" role="status">Loading the reviews…</p>
+			{:else if loaded === null}
+				<p class="text-red-600" role="alert">
+					Could not load the reviews. Click the movie again to retry.
+				</p>
+			{:else}
+				<p class="text-zinc-500">No reviews for this movie yet.</p>
+			{/if}
 		{/each}
 	</div>
 </div>
