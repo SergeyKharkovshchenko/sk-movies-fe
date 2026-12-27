@@ -3,11 +3,10 @@
 	import type { DataTableColumn } from '$components/dataTableFeatures';
 	import { commentsStore } from '$store/comments';
 	import {
-		comparisonRows,
 		formatPercent,
 		overlapSummary,
 		ratingMatchSummary,
-		type ComparisonRow,
+		type SharedMovie,
 		type SimilarityExplanation
 	} from '$lib/utils/similarity';
 
@@ -21,19 +20,15 @@
 	let error = $state('');
 	let data = $state<SimilarityExplanation | null>(null);
 
-	const rows = $derived(data ? comparisonRows(data) : []);
+	const rows = $derived(data?.sharedMovies ?? []);
 
-	const columns: DataTableColumn<ComparisonRow>[] = [
+	const columns: DataTableColumn<SharedMovie>[] = [
 		{ accessorKey: 'movieTitle', header: 'Movie', sortFn: 'text' },
-		{ accessorKey: 'genres', header: 'Genres', sortFn: 'text' },
-		{ accessorKey: 'rating', header: () => userId, sortFn: 'basic', sortUndefined: 'last' },
-		{
-			accessorKey: 'otherRating',
-			header: () => otherUserId,
-			sortFn: 'basic',
-			sortUndefined: 'last'
-		},
-		{ accessorKey: 'both', header: 'In both', sortFn: 'basic' }
+		{ accessorKey: 'summary', header: () => `${userId} wrote`, sortFn: 'text' },
+		{ accessorKey: 'rating', header: () => `${userId} rated`, sortFn: 'basic' },
+		{ accessorKey: 'otherSummary', header: () => `${otherUserId} wrote`, sortFn: 'text' },
+		{ accessorKey: 'otherRating', header: () => `${otherUserId} rated`, sortFn: 'basic' },
+		{ accessorKey: 'similarity', header: 'Reviews alike', sortFn: 'basic' }
 	];
 
 	$effect(() => {
@@ -57,7 +52,7 @@
 >
 	{#if loading}
 		<p class="text-zinc-500" role="status">
-			<i class="fa-solid fa-spinner animate-spin"></i> Comparing the two profiles…
+			<i class="fa-solid fa-spinner animate-spin"></i> Comparing the two users' reviews…
 		</p>
 	{:else if error}
 		<p class="text-sm text-red-600" role="alert">Could not explain this match: {error}</p>
@@ -79,16 +74,22 @@
 			<h4 class="mb-1 text-sm font-semibold">How it was calculated</h4>
 			<ol class="list-decimal space-y-1 pl-5 text-sm text-zinc-700">
 				<li>
-					For each user, up to 9 of their reviewed movies are taken (listed in the table below).
+					Each review becomes a short text, <em>"Movie: what the user wrote (opinion)"</em>, where
+					the opinion is a word taken from the rating, such as "mediocre" or "a masterpiece". The
+					user name is never part of it.
 				</li>
 				<li>
-					Each movie becomes a short text, <em>"User | Movie | Rating"</em>, and the Jina embedding
-					model turns it into a vector of {data.dimensions} numbers.
+					The Jina embedding model turns the text into a vector of {data.dimensions} numbers. The vector
+					of the bare movie title is then subtracted, so what is left is what the user said about the
+					movie, not the movie itself.
 				</li>
-				<li>The vectors of one user are averaged into a single taste profile, stored in Neo4j.</li>
 				<li>
-					The similarity is the <strong>cosine similarity</strong> of the two profiles: 100% means
-					they point in exactly the same direction, 0% means they are unrelated. Here it is
+					For each movie both users reviewed, the two vectors are compared with
+					<strong>cosine similarity</strong> (100% = the same opinion in the same words, 0% = unrelated),
+					as shown in the last column below.
+				</li>
+				<li>
+					The users' similarity is the average of those per-movie values. Here it is
 					<strong>{formatPercent(data.similarity)}</strong>.
 				</li>
 			</ol>
@@ -106,34 +107,20 @@
 			</div>
 		{/if}
 
-		{#if data.sharedGenres.length}
-			<div>
-				<h4 class="mb-1 text-sm font-semibold">Shared genres</h4>
-				<ul class="flex flex-wrap gap-2 text-sm">
-					{#each data.sharedGenres as g (g.genre)}
-						<li class="rounded-full bg-zinc-100 px-3 py-1">
-							{g.genre}
-							<span class="text-zinc-500">({g.count} vs {g.otherCount})</span>
-						</li>
-					{/each}
-				</ul>
-			</div>
-		{/if}
-
 		<div>
-			<h4 class="mb-1 text-sm font-semibold">Movies the profiles were built from</h4>
+			<h4 class="mb-1 text-sm font-semibold">Movie by movie</h4>
 			<DataTable
 				data={rows}
 				{columns}
 				getRowId={(row) => row.movieId}
-				customColumns={['rating', 'otherRating', 'both']}
+				customColumns={['similarity']}
 				maxHeight="40vh"
-				ariaLabel="Movies behind the two profiles"
-				emptyText="No movies found for these profiles."
+				ariaLabel="Review comparison per movie"
+				emptyText="No shared movies."
 			>
 				{#snippet cell({ columnId, value })}
-					{#if columnId === 'both'}
-						{#if value}<span class="font-medium text-green-700">✓ both</span>{/if}
+					{#if columnId === 'similarity'}
+						{formatPercent(Number(value))}
 					{:else}
 						{value ?? '–'}
 					{/if}

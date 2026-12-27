@@ -22,8 +22,8 @@ beforeEach(() => {
 	api.getTestUserMovies.mockResolvedValue(movies);
 	api.getTestUser.mockResolvedValue({ exists: false, userId: 'test_user', reviews: [] });
 	api.getTestUserTopUsers.mockResolvedValue([
-		{ userId: 'ur1', ratings: [{ movieId: 'a', rating: 3 }] },
-		{ userId: 'ur2', ratings: [{ movieId: 'b', rating: 5 }] }
+		{ userId: 'ur1', ratings: [{ movieId: 'a', rating: 3, summary: 'Overrated epic' }] },
+		{ userId: 'ur2', ratings: [{ movieId: 'b', rating: 5, summary: 'Quiet and sad' }] }
 	]);
 	api.createTestUser.mockResolvedValue({ reviews: 1 });
 });
@@ -55,7 +55,7 @@ describe('test_user page', () => {
 
 	it('shows the other users ratings without rating anything first, loading them once', async () => {
 		await loaded();
-		const toggle = screen.getByRole('switch', { name: /other users/i });
+		const toggle = screen.getByRole('switch', { name: /other users' ratings/i });
 		await fireEvent.click(toggle);
 
 		expect(await screen.findByText('ur1')).toBeTruthy();
@@ -72,9 +72,28 @@ describe('test_user page', () => {
 		expect(api.getTestUserTopUsers).toHaveBeenCalledTimes(1);
 	});
 
+	it('shows the review summaries of the other users and switches their columns off one by one', async () => {
+		await loaded();
+		await fireEvent.click(screen.getByRole('switch', { name: /review summaries/i }));
+
+		expect(await screen.findByText('Overrated epic')).toBeTruthy();
+		expect(screen.getByText('Quiet and sad')).toBeTruthy();
+		expect(api.getTestUserTopUsers).toHaveBeenCalledTimes(1);
+
+		const chips = screen.getByRole('group', { name: /summary columns/i });
+		const ur1 = Array.from(chips.querySelectorAll('button')).find((b) => b.textContent === 'ur1')!;
+		await fireEvent.click(ur1);
+		expect(screen.queryByText('Overrated epic')).toBeNull();
+		expect(screen.getByText('Quiet and sad')).toBeTruthy();
+		expect(ur1.getAttribute('aria-pressed')).toBe('false');
+
+		await fireEvent.click(ur1); // back on
+		expect(await screen.findByText('Overrated epic')).toBeTruthy();
+	});
+
 	it('has no "Avg diff" column any more', async () => {
 		await loaded();
-		await fireEvent.click(screen.getByRole('switch', { name: /other users/i }));
+		await fireEvent.click(screen.getByRole('switch', { name: /other users' ratings/i }));
 		await screen.findByText('ur1');
 		expect(screen.queryByText(/avg diff/i)).toBeNull();
 	});
@@ -101,10 +120,10 @@ describe('test_user page', () => {
 	it('reports a failed load of the other users and switches the toggle off', async () => {
 		api.getTestUserTopUsers.mockResolvedValue({ error: 'boom' });
 		await loaded();
-		await fireEvent.click(screen.getByRole('switch', { name: /other users/i }));
+		await fireEvent.click(screen.getByRole('switch', { name: /other users' ratings/i }));
 		expect((await screen.findByRole('alert')).textContent).toContain('boom');
-		expect(screen.getByRole('switch', { name: /other users/i }).getAttribute('aria-checked')).toBe(
-			'false'
-		);
+		expect(
+			screen.getByRole('switch', { name: /other users' ratings/i }).getAttribute('aria-checked')
+		).toBe('false');
 	});
 });

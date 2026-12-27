@@ -811,7 +811,55 @@ async function editorSuggest(label: string, kind: 'relations' | 'iri' | 'metadat
 	);
 }
 
+export type MovieGraphReview = {
+	userId: string;
+	movieId: string;
+	movieTitle: string;
+	rating: number;
+	reviewSummary: string;
+	reviewText: string;
+};
+
+async function movieGraphReviews(name: string) {
+	return await handleFetch(
+		`${apiUrl}/knowledge/movies/reviews?name=${encodeURIComponent(name)}`,
+		FetchMethods.GET
+	);
+}
+
+async function movieGraphEditMovie(edit: {
+	movieId: string;
+	movieTitle?: string;
+	duration?: string;
+	plotSummary?: string;
+}) {
+	return await handleFetch(`${apiUrl}/knowledge/movies/movie`, FetchMethods.PUT, {}, edit);
+}
+
+async function movieGraphRenameGenre(name: string, newName: string) {
+	return await handleFetch(
+		`${apiUrl}/knowledge/movies/genre`,
+		FetchMethods.PUT,
+		{},
+		{ name, newName }
+	);
+}
+
+async function movieGraphEditReview(edit: {
+	userId: string;
+	movieId: string;
+	rating?: number;
+	reviewSummary?: string;
+	reviewText?: string;
+}) {
+	return await handleFetch(`${apiUrl}/knowledge/movies/review`, FetchMethods.PUT, {}, edit);
+}
+
 export const KnowledgeAPIService = {
+	movieGraphReviews,
+	movieGraphEditMovie,
+	movieGraphRenameGenre,
+	movieGraphEditReview,
 	editorNode,
 	editorAddRelation,
 	editorUpdateRelation,

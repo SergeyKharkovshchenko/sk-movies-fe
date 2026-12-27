@@ -3,6 +3,8 @@ import {
 	draftsProblem,
 	isValidRating,
 	ratingsByUser,
+	summariesByUser,
+	visibleSummaryUsers,
 	submittedReviews,
 	type Draft,
 	type TopMovie,
@@ -77,5 +79,28 @@ describe('ratingsByUser', () => {
 
 	it('is empty without users', () => {
 		expect(ratingsByUser([])).toEqual({});
+	});
+});
+
+describe('summariesByUser', () => {
+	const users: TopUser[] = [
+		{
+			userId: 'u1',
+			ratings: [
+				{ movieId: 'a', rating: 9, summary: 'Great' },
+				{ movieId: 'b', rating: 4, summary: '  ' },
+				{ movieId: 'c', rating: 4 }
+			]
+		},
+		{ userId: 'u2', ratings: [] }
+	];
+
+	it('maps each user to what they wrote per movie, leaving blanks out', () => {
+		expect(summariesByUser(users)).toEqual({ u1: { a: 'Great' }, u2: {} });
+	});
+
+	it('keeps the users whose column is still on, in order', () => {
+		expect(visibleSummaryUsers(users, new Set(['u1'])).map((u) => u.userId)).toEqual(['u2']);
+		expect(visibleSummaryUsers(users, new Set()).map((u) => u.userId)).toEqual(['u1', 'u2']);
 	});
 });

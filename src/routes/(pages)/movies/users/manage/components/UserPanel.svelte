@@ -198,13 +198,13 @@
 									Could not check whether an embedding exists (backend unreachable or outdated).
 									Click to retry.
 								{:else if hasEmbedding}
-									This user already has an embedding, so there is nothing to create. It is the
-									average vector of their top rated movies, stored on the user in Neo4j.
+									This user already has an embedding, so there is nothing to create. It is made of
+									one vector per review, stored on the reviews in Neo4j.
 								{:else if hasEmbedding === null}
 									Checking whether an embedding exists…
 								{:else}
-									Builds this user's taste profile: their top rated movies are embedded with Jina
-									and averaged into one vector. It is needed before similar users can be found.
+									Embeds what this user wrote about each movie with Jina, one vector per review. The
+									user name is not part of it. It is needed before similar users can be found.
 								{/if}
 							</Tooltip.Content>
 						</Tooltip.Portal>
@@ -222,7 +222,7 @@
 						<Tooltip.Portal>
 							<Tooltip.Content sideOffset={8} class={tip}>
 								{hasEmbedding
-									? 'Ranks other users by cosine similarity of their embeddings; the rating match compares the ratings directly.'
+									? 'Ranks other users by how alike their reviews of the same movies are (cosine similarity); the rating match compares the ratings directly.'
 									: 'Create this user’s embedding first.'}
 							</Tooltip.Content>
 						</Tooltip.Portal>

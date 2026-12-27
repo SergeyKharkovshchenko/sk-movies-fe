@@ -5,6 +5,8 @@
 	import OntologyStudio from './components/ontology/OntologyStudio.svelte';
 	import KnowledgeChatSection from './components/KnowledgeChatSection.svelte';
 	import KnowledgeEditor from './components/KnowledgeEditor.svelte';
+	import MovieGraphEditor from './components/MovieGraphEditor.svelte';
+	import { knowledgeFocus as focus } from '$store/knowledgeFocus.svelte';
 	import KnowledgeAccordion from './components/KnowledgeAccordion.svelte';
 	import KnowledgeBasePicker from './components/KnowledgeBasePicker.svelte';
 
@@ -43,7 +45,11 @@
 		{/if}
 	</KnowledgeAccordion>
 	<KnowledgeBasePicker />
-	<KnowledgeEditor />
+	{#if focus.label === 'movies'}
+		<MovieGraphEditor />
+	{:else}
+		<KnowledgeEditor />
+	{/if}
 	<KnowledgeGraphView />
 	<KnowledgeAdmin />
 	<KnowledgeChatSection label={studioLabel} />

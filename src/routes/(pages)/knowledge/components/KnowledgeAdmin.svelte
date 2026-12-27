@@ -191,30 +191,38 @@
 								class="flex items-center gap-1 pl-2.5 pr-1 py-0.5 rounded-full border border-zinc-200 bg-zinc-50 font-mono text-zinc-700"
 							>
 								{label}
-								<button
-									onclick={() => deleteLabel(label)}
-									disabled={deleteStates[label] === 'loading'}
-									title="Delete '{label}' — removes: Neo4j graph nodes & relationships · Postgres text chunks · pgvector embeddings"
-									aria-label="Delete knowledge base {label}"
-									class="w-3.5 h-3.5 flex items-center justify-center rounded-full text-zinc-300 hover:text-red-500 hover:bg-red-50 disabled:opacity-50 transition-colors"
-								>
-									{#if deleteStates[label] === 'loading'}
-										<span
-											class="w-2 h-2 border border-zinc-400 border-t-transparent rounded-full animate-spin"
-										></span>
-									{:else if deleteStates[label] === 'ok'}
-										✓
-									{:else}
-										<svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-											<path
-												stroke-linecap="round"
-												stroke-linejoin="round"
-												stroke-width="2.5"
-												d="M6 18L18 6M6 6l12 12"
-											/>
-										</svg>
-									{/if}
-								</button>
+								<!-- The movie graph is live data, not an imported knowledge base: it cannot be deleted here. -->
+								{#if label !== 'movies'}
+									<button
+										onclick={() => deleteLabel(label)}
+										disabled={deleteStates[label] === 'loading'}
+										title="Delete '{label}' — removes: Neo4j graph nodes & relationships · Postgres text chunks · pgvector embeddings"
+										aria-label="Delete knowledge base {label}"
+										class="w-3.5 h-3.5 flex items-center justify-center rounded-full text-zinc-300 hover:text-red-500 hover:bg-red-50 disabled:opacity-50 transition-colors"
+									>
+										{#if deleteStates[label] === 'loading'}
+											<span
+												class="w-2 h-2 border border-zinc-400 border-t-transparent rounded-full animate-spin"
+											></span>
+										{:else if deleteStates[label] === 'ok'}
+											✓
+										{:else}
+											<svg
+												class="w-2.5 h-2.5"
+												fill="none"
+												stroke="currentColor"
+												viewBox="0 0 24 24"
+											>
+												<path
+													stroke-linecap="round"
+													stroke-linejoin="round"
+													stroke-width="2.5"
+													d="M6 18L18 6M6 6l12 12"
+												/>
+											</svg>
+										{/if}
+									</button>
+								{/if}
 							</div>
 						{/each}
 					</div>

@@ -7,7 +7,10 @@ export type TopMovie = {
 
 export type Draft = { rating: number | null; summary: string; text: string };
 
-export type TopUser = { userId: string; ratings: { movieId: string; rating: number }[] };
+export type TopUser = {
+	userId: string;
+	ratings: { movieId: string; rating: number; summary?: string }[];
+};
 
 export type SubmittedReview = { movieId: string; rating: number; summary: string; text: string };
 
@@ -54,4 +57,21 @@ export function ratingsByUser(users: TopUser[]): Record<string, Record<string, n
 			Object.fromEntries(user.ratings.map((r) => [r.movieId, r.rating]))
 		])
 	);
+}
+
+/** What each user wrote about each movie: userId -> movieId -> review summary (blank summaries left out). */
+export function summariesByUser(users: TopUser[]): Record<string, Record<string, string>> {
+	return Object.fromEntries(
+		users.map((user) => [
+			user.userId,
+			Object.fromEntries(
+				user.ratings.filter((r) => r.summary?.trim()).map((r) => [r.movieId, r.summary as string])
+			)
+		])
+	);
+}
+
+/** The users whose summary column is still on, in the original order. */
+export function visibleSummaryUsers(users: TopUser[], hidden: ReadonlySet<string>): TopUser[] {
+	return users.filter((user) => !hidden.has(user.userId));
 }
