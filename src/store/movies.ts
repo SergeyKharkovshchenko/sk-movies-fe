@@ -76,7 +76,7 @@ export const filteredMovies = derived([movies, filters], ([$data, $filters]) => 
 	);
 });
 
-export type ListedMovie = { movieId: string; movieTitle: string };
+export type ListedMovie = { movieId: string; movieTitle: string; added?: boolean };
 
 const ADDED_MOVIES_KEY = 'addedMovies';
 
@@ -100,12 +100,20 @@ export const addedMovies = {
 			const next = [...list.filter((m) => m.movieId !== movie.movieId), movie];
 			localStorage.setItem(ADDED_MOVIES_KEY, JSON.stringify(next));
 			return next;
+		}),
+	remove: (movieId: string) =>
+		_addedMovies.update((list) => {
+			const next = list.filter((m) => m.movieId !== movieId);
+			localStorage.setItem(ADDED_MOVIES_KEY, JSON.stringify(next));
+			return next;
 		})
 };
 
 export const listedMovies = derived([movies, addedMovies], ([$movies, $added]) => [
 	...$movies,
-	...$added.filter((added) => !$movies.some((m: ListedMovie) => m.movieId === added.movieId))
+	...$added
+		.filter((added) => !$movies.some((m: ListedMovie) => m.movieId === added.movieId))
+		.map((added) => ({ ...added, added: true }))
 ]);
 
 export const moviesStore = {
