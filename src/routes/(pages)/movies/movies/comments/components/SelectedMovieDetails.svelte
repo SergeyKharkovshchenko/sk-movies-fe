@@ -1,12 +1,13 @@
 <script lang="ts">
 	import ArticleMenuButton from '$lib/components/ArticleMenuButton.svelte';
 	import { Tabs } from 'bits-ui';
+	import { selectedMovie } from '$store/movies';
 	import AboutTheMovie from './tabViews/AboutTheMovie.svelte';
 
 	let modeTabState = $state('edit');
 
 	function handleClose() {
-		// selectedGenres.reset()
+		selectedMovie.reset();
 	}
 
 	const tabClass =
