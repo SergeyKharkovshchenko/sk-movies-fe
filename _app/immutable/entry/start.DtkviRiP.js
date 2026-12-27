@@ -1,2 +1,0 @@
-import{b as s}from"../chunks/Bj42xstZ.js";import{x as o}from"../chunks/Dq22peTq.js";(function(){try{var e=typeof window<"u"?window:typeof global<"u"?global:typeof globalThis<"u"?globalThis:typeof self<"u"?self:{};e.SENTRY_RELEASE={id:"269fd1f79fa52419e1cd62032da38ded965d6136"};var d=new e.Error().stack;d&&(e._sentryDebugIds=e._sentryDebugIds||{},e._sentryDebugIds[d]="d40ae9b5-9e70-4bbc-80cd-05f49af1e9c5",e._sentryDebugIdIdentifier="sentry-dbid-d40ae9b5-9e70-4bbc-80cd-05f49af1e9c5")}catch{}})();export{o as load_css,s as start};
-//# sourceMappingURL=start.DtkviRiP.js.map
