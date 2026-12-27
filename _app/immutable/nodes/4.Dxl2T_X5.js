@@ -1,0 +1,4 @@
+import"../chunks/zTTIAim6.js";import"../chunks/7l8xMXl_.js";import{b as a,f as o}from"../chunks/BgdWbwik.js";(function(){try{var e=typeof window<"u"?window:typeof global<"u"?global:typeof globalThis<"u"?globalThis:typeof self<"u"?self:{};e.SENTRY_RELEASE={id:"269fd1f79fa52419e1cd62032da38ded965d6136"};var d=new e.Error().stack;d&&(e._sentryDebugIds=e._sentryDebugIds||{},e._sentryDebugIds[d]="5f65c63e-0159-46cf-a383-63ea8dbd0ff9",e._sentryDebugIdIdentifier="sentry-dbid-5f65c63e-0159-46cf-a383-63ea8dbd0ff9")}catch{}})();var s=o(`<div class="m-8"><h2 class="text-2xl font-semibold">About</h2> <p class="mt-4 text-gray-600">SK Movies is a movie recommendation app powered by Neo4j graph database. It lets you browse
+		movies, read and write comments, and discover similar users through AI-powered vector similarity
+		search using Pinecone and Ollama embeddings.</p></div>`);function f(e){var d=s();a(e,d)}export{f as component};
+//# sourceMappingURL=4.Dxl2T_X5.js.map
