@@ -5,22 +5,28 @@
 	import { goto } from '$lib/utils/navigate';
 	import HeadlineSecondary from '$lib/components/HeadlineSecondary.svelte';
 	import Movies from './components/Movies.svelte';
+	import { moviesStore } from '$store/movies';
+	import { onMount } from 'svelte';
 
 	let selectedDatatype: string = $state('all');
 
-	const propertiesFilters = [
+	// "All genres" plus the genres that exist in the data, loaded from the backend.
+	let genres = $state<{ genre: string; movies: number }[]>([]);
+	const propertiesFilters = $derived([
 		{ title: 'All genres', icon: 'fa-film', genre: 'all' },
-		{ title: 'Comedy', icon: 'fa-film', genre: 'Comedy' },
-		{ title: 'Drama', icon: 'fa-film', genre: 'Drama' },
-		{ title: 'Thriller', icon: 'fa-film', genre: 'Thriller' }
-	];
+		...genres.map((g) => ({ title: `${g.genre} (${g.movies})`, icon: 'fa-film', genre: g.genre }))
+	]);
+
+	onMount(async () => {
+		genres = await moviesStore.getGenres();
+	});
 </script>
 
 <div class="grid {$treeviewSidebarVisible ? 'grid-cols-[280px_1fr]' : ''}">
 	{#if $treeviewSidebarVisible}
 		<SecondaryNavigation>
 			<Headline isSelected={true} on:handleClick={() => goto('/movies/movies/comments/')}
-				>COMMENTS</Headline
+				>REVIEWS BY MOVIES</Headline
 			>
 
 			{#each propertiesFilters as filter (filter.genre)}
@@ -44,6 +50,6 @@
 	{/if}
 
 	<div class="">
-		<Movies />
+		<Movies genre={selectedDatatype} />
 	</div>
 </div>

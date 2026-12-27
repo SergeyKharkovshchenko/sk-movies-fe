@@ -5,7 +5,7 @@
 	import MovieRow from './MovieRow.svelte';
 	import AddMovie from './AddMovie.svelte';
 	import { filters, listedMovies, moviesStore, type ListedMovie } from '$store/movies';
-	import { onMount } from 'svelte';
+	let { genre = 'all' }: { genre?: string } = $props();
 	let minimizeTable = $derived($selectedGenres.key !== '');
 	let visibleMovies = $derived(
 		$listedMovies.filter((movie: ListedMovie) =>
@@ -13,8 +13,8 @@
 		)
 	);
 
-	onMount(() => {
-		moviesStore.getAllMovies();
+	$effect(() => {
+		moviesStore.getAllMovies(genre);
 	});
 </script>
 
