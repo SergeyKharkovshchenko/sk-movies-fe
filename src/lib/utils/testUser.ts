@@ -9,14 +9,6 @@ export type Draft = { rating: number | null; summary: string; text: string };
 
 export type TopUser = { userId: string; ratings: { movieId: string; rating: number }[] };
 
-export type TopUserRow = {
-	userId: string;
-	rated: number;
-	/** Mean absolute difference to the test user's ratings on the movies both rated; null if none. */
-	avgDiff: number | null;
-	ratings: Record<string, number | null>;
-};
-
 export type SubmittedReview = { movieId: string; rating: number; summary: string; text: string };
 
 export function isValidRating(rating: unknown): rating is number {
@@ -54,36 +46,12 @@ export function draftsProblem(movies: TopMovie[], drafts: Record<string, Draft>)
 	return '';
 }
 
-export function ratingsByMovie(reviews: SubmittedReview[]): Record<string, number> {
-	return Object.fromEntries(reviews.map((r) => [r.movieId, r.rating]));
-}
-
-export function averageDifference(
-	testRatings: Record<string, number>,
-	user: TopUser
-): number | null {
-	const diffs = user.ratings
-		.filter((r) => testRatings[r.movieId] !== undefined)
-		.map((r) => Math.abs(testRatings[r.movieId] - r.rating));
-	if (!diffs.length) return null;
-	return diffs.reduce((sum, d) => sum + d, 0) / diffs.length;
-}
-
-/** Rows for the "top users" table: each user's rating per movie plus how far they are from the test user. */
-export function topUserRows(
-	users: TopUser[],
-	movies: TopMovie[],
-	testRatings: Record<string, number>
-): TopUserRow[] {
-	return users.map((user) => ({
-		userId: user.userId,
-		rated: user.ratings.length,
-		avgDiff: averageDifference(testRatings, user),
-		ratings: Object.fromEntries(
-			movies.map((m) => [
-				m.movieId,
-				user.ratings.find((r) => r.movieId === m.movieId)?.rating ?? null
-			])
-		)
-	}));
+/** Each user's rating per movie: userId -> movieId -> rating. */
+export function ratingsByUser(users: TopUser[]): Record<string, Record<string, number>> {
+	return Object.fromEntries(
+		users.map((user) => [
+			user.userId,
+			Object.fromEntries(user.ratings.map((r) => [r.movieId, r.rating]))
+		])
+	);
 }

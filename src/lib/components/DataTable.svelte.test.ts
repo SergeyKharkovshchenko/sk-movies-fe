@@ -45,4 +45,18 @@ describe('DataTable', () => {
 		render(DataTable<Row>, { data: [], columns, getRowId: (r: Row) => r.id, emptyText: 'Nothing' });
 		expect(screen.getByText('Nothing')).toBeTruthy();
 	});
+
+	it('follows a change of the columns', async () => {
+		const { rerender } = render(DataTable<Row>, { data, columns, getRowId: (r: Row) => r.id });
+		expect(screen.queryByText('Extra')).toBeNull();
+
+		await rerender({
+			columns: [...columns, { id: 'extra', header: 'Extra', accessorFn: (r: Row) => r.score * 10 }]
+		});
+		expect(screen.getByText('Extra')).toBeTruthy();
+		expect(screen.getByText('30')).toBeTruthy();
+
+		await rerender({ columns });
+		expect(screen.queryByText('Extra')).toBeNull();
+	});
 });

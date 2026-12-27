@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-	averageDifference,
 	draftsProblem,
 	isValidRating,
-	ratingsByMovie,
+	ratingsByUser,
 	submittedReviews,
-	topUserRows,
 	type Draft,
 	type TopMovie,
 	type TopUser
@@ -62,35 +60,22 @@ describe('draftsProblem', () => {
 	});
 });
 
-describe('averageDifference', () => {
-	const user: TopUser = {
-		userId: 'u1',
-		ratings: [
-			{ movieId: 'a', rating: 10 },
-			{ movieId: 'b', rating: 4 },
-			{ movieId: 'z', rating: 1 }
-		]
-	};
-
-	it('averages the absolute differences over the movies both rated', () => {
-		expect(averageDifference({ a: 8, b: 7 }, user)).toBe(2.5); // (2 + 3) / 2
+describe('ratingsByUser', () => {
+	it('maps each user to their rating per movie', () => {
+		const users: TopUser[] = [
+			{
+				userId: 'u1',
+				ratings: [
+					{ movieId: 'a', rating: 9 },
+					{ movieId: 'b', rating: 4 }
+				]
+			},
+			{ userId: 'u2', ratings: [] }
+		];
+		expect(ratingsByUser(users)).toEqual({ u1: { a: 9, b: 4 }, u2: {} });
 	});
 
-	it('is null without shared movies', () => {
-		expect(averageDifference({ c: 5 }, user)).toBeNull();
-	});
-});
-
-describe('topUserRows', () => {
-	it('puts each user rating under its movie, empty where not rated', () => {
-		const users: TopUser[] = [{ userId: 'u1', ratings: [{ movieId: 'a', rating: 9 }] }];
-		const rows = topUserRows(
-			users,
-			movies,
-			ratingsByMovie([{ movieId: 'a', rating: 7, summary: '', text: '' }])
-		);
-		expect(rows).toEqual([
-			{ userId: 'u1', rated: 1, avgDiff: 2, ratings: { a: 9, b: null, c: null } }
-		]);
+	it('is empty without users', () => {
+		expect(ratingsByUser([])).toEqual({});
 	});
 });

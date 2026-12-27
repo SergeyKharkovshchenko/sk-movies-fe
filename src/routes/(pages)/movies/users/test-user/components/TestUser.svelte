@@ -1,45 +1,77 @@
 <script lang="ts">
 	import DataTable from '$components/DataTable.svelte';
 	import type { DataTableColumn } from '$components/dataTableFeatures';
+	import Toogle from '$components/Toogle.svelte';
 	import { TestUserAPIService } from '$services/apiService';
 	import {
 		draftsProblem,
-		ratingsByMovie,
+		ratingsByUser,
 		submittedReviews,
-		topUserRows,
 		type Draft,
 		type TopMovie,
-		type TopUser,
-		type TopUserRow
+		type TopUser
 	} from '$lib/utils/testUser';
 	import { onMount } from 'svelte';
 
 	const TEST_USER_ID = 'test_user';
+	const USER_COLUMN = 'user:';
 
 	let movies = $state<TopMovie[]>([]);
 	let drafts = $state<Record<string, Draft>>({});
 	let exists = $state(false);
 	let loading = $state(true);
-	let busy = $state<'' | 'add' | 'delete' | 'top'>('');
+	let busy = $state<'' | 'add' | 'delete'>('');
 	let message = $state('');
 	let messageIsError = $state(false);
+
+	let showReviews = $state(false);
+	let showUsers = $state(false);
 	let topUsers = $state<TopUser[] | null>(null);
+	let loadingUsers = $state(false);
 
 	const reviews = $derived(submittedReviews(movies, drafts));
 	const hasRatings = $derived(reviews.length > 0);
+	const userRatings = $derived(ratingsByUser(topUsers ?? []));
 
-	const movieColumns: DataTableColumn<TopMovie>[] = [
-		{ accessorKey: 'movieTitle', header: 'Movie', sortFn: 'text' },
-		{ accessorKey: 'reviews', header: 'Reviews', sortFn: 'basic' },
-		{
-			id: 'averageRating',
-			header: 'Avg rating',
-			accessorFn: (row) => Number(row.averageRating.toFixed(1)),
-			sortFn: 'basic'
-		},
-		{ id: 'rating', header: 'Your rating (1–10)', accessorFn: () => '', enableSorting: false },
-		{ id: 'review', header: 'Your review', accessorFn: () => '', enableSorting: false }
-	];
+	// The table has one row per movie. The review fields and one column per top user can be switched on.
+	const columns = $derived.by<DataTableColumn<TopMovie>[]>(() => {
+		const list: DataTableColumn<TopMovie>[] = [
+			{ accessorKey: 'movieTitle', header: 'Movie', sortFn: 'text' },
+			{ accessorKey: 'reviews', header: 'Reviews', sortFn: 'basic' },
+			{
+				id: 'averageRating',
+				header: 'Avg rating',
+				accessorFn: (row) => Number(row.averageRating.toFixed(1)),
+				sortFn: 'basic'
+			},
+			{ id: 'rating', header: 'Your rating (1–10)', accessorFn: () => '', enableSorting: false }
+		];
+		if (showUsers) {
+			for (const user of topUsers ?? []) {
+				list.push({
+					id: USER_COLUMN + user.userId,
+					header: user.userId,
+					accessorFn: (row) => userRatings[user.userId]?.[row.movieId],
+					sortFn: 'basic',
+					sortUndefined: 'last'
+				});
+			}
+		}
+		if (showReviews) {
+			list.push({
+				id: 'review',
+				header: 'Your review',
+				accessorFn: () => '',
+				enableSorting: false
+			});
+		}
+		return list;
+	});
+	const customColumns = $derived(
+		columns
+			.map((c) => c.id as string)
+			.filter((id) => id === 'rating' || id === 'review' || id?.startsWith(USER_COLUMN))
+	);
 
 	function say(text: string, isError = false) {
 		message = text;
@@ -63,6 +95,7 @@
 					summary: review.summary ?? '',
 					text: review.text ?? ''
 				};
+				if (review.summary || review.text) showReviews = true;
 			}
 		}
 	}
@@ -80,6 +113,27 @@
 		);
 		await refreshStatus();
 		loading = false;
+	});
+
+	// Loaded the first time the users are switched on; the movies never change while the page is open.
+	async function loadTopUsers() {
+		if (topUsers || loadingUsers || !movies.length) return;
+		loadingUsers = true;
+		const res = await TestUserAPIService.getTestUserTopUsers(
+			movies.map((m) => m.movieId),
+			10
+		);
+		if (failure(res) || !Array.isArray(res)) {
+			say(`Could not load the other users: ${failure(res) ?? 'unexpected answer'}`, true);
+			showUsers = false;
+		} else {
+			topUsers = res;
+		}
+		loadingUsers = false;
+	}
+
+	$effect(() => {
+		if (showUsers) loadTopUsers();
 	});
 
 	async function addUser() {
@@ -108,51 +162,6 @@
 		busy = '';
 	}
 
-	async function showTopUsers() {
-		const problem = draftsProblem(movies, drafts);
-		if (problem) return say(problem, true);
-		busy = 'top';
-		const res = await TestUserAPIService.getTestUserTopUsers(
-			movies.map((m) => m.movieId),
-			10
-		);
-		if (failure(res) || !Array.isArray(res))
-			say(`Could not load the users: ${failure(res) ?? 'unexpected answer'}`, true);
-		else {
-			topUsers = res;
-			say('');
-		}
-		busy = '';
-	}
-
-	const rows = $derived<TopUserRow[]>(
-		topUsers ? topUserRows(topUsers, movies, ratingsByMovie(reviews)) : []
-	);
-
-	// One column per movie; built when the table appears, which is after the movies are loaded.
-	function userColumns(list: TopMovie[]): DataTableColumn<TopUserRow>[] {
-		return [
-			{ accessorKey: 'userId', header: 'User', sortFn: 'text' },
-			{ accessorKey: 'rated', header: 'Rated', sortFn: 'basic' },
-			{
-				id: 'avgDiff',
-				header: 'Avg diff to you',
-				accessorFn: (row) => (row.avgDiff === null ? undefined : Number(row.avgDiff.toFixed(2))),
-				sortFn: 'basic',
-				sortUndefined: 'last'
-			},
-			...list.map(
-				(m): DataTableColumn<TopUserRow> => ({
-					id: m.movieId,
-					header: m.movieTitle,
-					accessorFn: (row) => row.ratings[m.movieId] ?? undefined,
-					sortFn: 'basic',
-					sortUndefined: 'last'
-				})
-			)
-		];
-	}
-
 	const btn =
 		'rounded-md px-4 py-2 text-white aria-disabled:cursor-not-allowed aria-disabled:border aria-disabled:border-gray-400 aria-disabled:bg-transparent aria-disabled:text-gray-400';
 </script>
@@ -176,7 +185,7 @@
 		reviews and their embedding again.
 	</p>
 
-	<div class="flex flex-wrap items-center gap-3">
+	<div class="flex flex-wrap items-center gap-x-6 gap-y-3">
 		<button
 			type="button"
 			class="{btn} bg-primary-500 hover:bg-primary-400"
@@ -195,19 +204,20 @@
 			{#if busy === 'delete'}<i class="fa-solid fa-spinner mr-2 animate-spin"></i>{/if}
 			Delete test_user from Neo4j
 		</button>
-		<button
-			type="button"
-			class="{btn} bg-zinc-800 hover:bg-zinc-700"
-			aria-disabled={!hasRatings || busy !== ''}
-			onclick={() => hasRatings && busy === '' && showTopUsers()}
-		>
-			{#if busy === 'top'}<i class="fa-solid fa-spinner mr-2 animate-spin"></i>{/if}
-			Show top 10 users with ratings
-		</button>
-		{#if !hasRatings && !loading}
-			<span class="text-sm text-zinc-500">Rate at least one movie to enable these buttons.</span>
-		{/if}
+
+		<label class="flex cursor-pointer items-center gap-2 text-sm">
+			<Toogle bind:checked={showReviews} />
+			Review fields
+		</label>
+		<label class="flex cursor-pointer items-center gap-2 text-sm">
+			<Toogle bind:checked={showUsers} />
+			Other users' ratings (top 10)
+			{#if loadingUsers}<i class="fa-solid fa-spinner animate-spin text-zinc-400"></i>{/if}
+		</label>
 	</div>
+	{#if !hasRatings && !loading}
+		<p class="text-sm text-zinc-500">Rate at least one movie to be able to add the user.</p>
+	{/if}
 
 	{#if message}
 		<p
@@ -225,13 +235,13 @@
 	{:else}
 		<DataTable
 			data={movies}
-			columns={movieColumns}
+			{columns}
 			getRowId={(row) => row.movieId}
-			customColumns={['rating', 'review']}
-			ariaLabel="The 10 most reviewed movies"
+			{customColumns}
+			ariaLabel="The 10 most reviewed movies with your ratings"
 			emptyText="No movies found."
 		>
-			{#snippet cell({ columnId, row })}
+			{#snippet cell({ columnId, row, value })}
 				{#if columnId === 'rating'}
 					<input
 						type="number"
@@ -261,28 +271,10 @@
 							bind:value={drafts[row.movieId].text}
 						></textarea>
 					</div>
+				{:else}
+					<span class="tabular-nums">{value ?? '–'}</span>
 				{/if}
 			{/snippet}
 		</DataTable>
-	{/if}
-
-	{#if topUsers}
-		<section class="flex flex-col gap-2" aria-label="Top users">
-			<h3 class="text-base font-semibold">Top 10 users who rated these movies</h3>
-			<p class="text-sm text-zinc-600">
-				Their ratings of the movies above. “Avg diff to you” is the mean difference to your ratings
-				on the movies you both rated; the lower it is, the closer the user is to you. Click a column
-				to sort.
-			</p>
-			{#key topUsers}
-				<DataTable
-					data={rows}
-					columns={userColumns(movies)}
-					getRowId={(row) => row.userId}
-					ariaLabel="Top users with their ratings"
-					emptyText="No users rated these movies."
-				/>
-			{/key}
-		</section>
 	{/if}
 </div>
