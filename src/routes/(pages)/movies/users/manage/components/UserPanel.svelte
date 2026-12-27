@@ -121,7 +121,7 @@
 	const tabClass =
 		'rounded-t-md border border-transparent px-4 py-2 text-sm data-[state=active]:border-zinc-200 data-[state=active]:border-b-white data-[state=active]:bg-white data-[state=active]:font-semibold -mb-px';
 	const btn =
-		'rounded-md bg-primary-500 px-4 py-2 text-white hover:bg-primary-400 aria-disabled:cursor-not-allowed aria-disabled:bg-transparent aria-disabled:text-gray-400 aria-disabled:border aria-disabled:border-gray-400 aria-disabled:hover:bg-transparent';
+		'rounded-md bg-primary-950 px-4 py-2 text-white hover:bg-primary-900 aria-disabled:cursor-not-allowed aria-disabled:bg-transparent aria-disabled:text-gray-400 aria-disabled:border aria-disabled:border-gray-400 aria-disabled:hover:bg-transparent';
 	const tip = 'rounded-sm bg-primary-950 px-2 py-1 text-sm text-white max-w-xs shadow-lg';
 </script>
 
